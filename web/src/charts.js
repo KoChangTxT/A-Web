@@ -1,9 +1,11 @@
 import * as echarts from 'echarts'
 
-const UP = '#e5484d'
-const DOWN = '#16b57f'
-const MUTED = '#8b95a3'
-const GRID = 'rgba(255,255,255,0.05)'
+const UP = '#f0616b'
+const DOWN = '#2bbd8f'
+const MUTED = '#8592a3'
+const GRID = 'rgba(255,255,255,0.06)'
+const TIP_BG = 'rgba(18,23,30,0.96)'
+const TIP_LINE = 'rgba(255,255,255,0.12)'
 
 function lineSeries(name, data, color, xAxisIndex = 0, yAxisIndex = 0, dash = 'solid', width = 1.2) {
   return {
@@ -27,7 +29,7 @@ export function klineOption(d, opt = {}) {
   const candle = bars.map((b) => [b.o, b.c, b.l, b.h])
   const vol = bars.map((b) => ({
     value: b.v,
-    itemStyle: { color: b.c >= b.o ? 'rgba(229,72,77,0.55)' : 'rgba(22,181,127,0.55)' },
+    itemStyle: { color: b.c >= b.o ? 'rgba(240,97,107,0.5)' : 'rgba(43,189,143,0.5)' },
   }))
   const vma5 = []
   for (let i = 0; i < bars.length; i++) {
@@ -40,20 +42,20 @@ export function klineOption(d, opt = {}) {
   const ind = d.ind
   const maSeries = opt.ma
     ? [
-        lineSeries('MA5', ind.ma5, '#d8b467'),
-        lineSeries('MA10', ind.ma10, '#6fa8dc'),
-        lineSeries('MA20', ind.ma20, '#c084fc'),
-        lineSeries('MA60', ind.ma60, MUTED),
+        lineSeries('MA5', ind.ma5, '#e8b45f', 0, 0, 'solid', 1.3),
+        lineSeries('MA10', ind.ma10, 'rgba(90,200,216,0.85)', 0, 0, 'solid', 1),
+        lineSeries('MA20', ind.ma20, '#7aa2ff', 0, 0, 'solid', 1.15),
+        lineSeries('MA60', ind.ma60, 'rgba(150,162,180,0.85)', 0, 0, 'solid', 1),
       ]
     : []
   const bollSeries = opt.boll
     ? [
-        lineSeries('BOLL上轨', ind.bollUp, 'rgba(140,155,180,0.85)', 0, 0, 'dashed'),
-        lineSeries('BOLL下轨', ind.bollLow, 'rgba(140,155,180,0.85)', 0, 0, 'dashed'),
+        lineSeries('BOLL上轨', ind.bollUp, 'rgba(140,160,190,0.5)', 0, 0, 'dashed', 1),
+        lineSeries('BOLL下轨', ind.bollLow, 'rgba(140,160,190,0.5)', 0, 0, 'dashed', 1),
       ]
     : []
 
-  const sigColors = { limit_up: UP, limit_down: DOWN, vol_spike: '#d8b467' }
+  const sigColors = { limit_up: UP, limit_down: DOWN, vol_spike: '#e8b45f' }
   const sigSeries = (d.signals || []).length
     ? [{
         name: '事件',
@@ -86,12 +88,12 @@ export function klineOption(d, opt = {}) {
       yAxisIndex: 2,
       data: ind.macd.map((v) => ({
         value: v,
-        itemStyle: { color: v == null ? 'transparent' : v >= 0 ? 'rgba(229,72,77,0.75)' : 'rgba(22,181,127,0.75)' },
+        itemStyle: { color: v == null ? 'transparent' : v >= 0 ? 'rgba(240,97,107,0.6)' : 'rgba(43,189,143,0.6)' },
       })),
       barWidth: '55%',
     },
-    lineSeries('DIF', ind.dif, '#e8c46a', 2, 2),
-    lineSeries('DEA', ind.dea, '#6fa8dc', 2, 2),
+    lineSeries('DIF', ind.dif, '#e8b45f', 2, 2),
+    lineSeries('DEA', ind.dea, 'rgba(126,186,224,0.95)', 2, 2),
   ]
 
   const rsiSeries = opt.rsi
@@ -115,9 +117,9 @@ export function klineOption(d, opt = {}) {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross', label: { backgroundColor: '#1b2129' } },
-      backgroundColor: 'rgba(15,19,24,0.94)',
-      borderColor: '#2a323d',
-      textStyle: { color: '#e6e9ee', fontSize: 12 },
+      backgroundColor: TIP_BG,
+      borderColor: TIP_LINE,
+      textStyle: { color: '#e7ecf3', fontSize: 12 },
       formatter: (params) => {
         const p = params.find((x) => x.seriesType === 'candlestick')
         if (!p) return ''
@@ -140,13 +142,13 @@ export function klineOption(d, opt = {}) {
     },
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
     grid: [
-      { left: 62, right: 58, top: 26, height: '46%' },
-      { left: 62, right: 58, top: '55%', height: '12%' },
-      { left: 62, right: 58, top: '70%', height: '15%' },
+      { left: 66, right: 60, top: 30, height: '45%' },
+      { left: 66, right: 60, top: '54.5%', height: '11.5%' },
+      { left: 66, right: 60, top: '69.5%', height: '14.5%' },
     ],
     graphic: [
-      { type: 'text', left: 100, top: '52.4%', style: { text: '成交量（手）', fill: MUTED, font: '11px "PingFang SC", sans-serif' } },
-      { type: 'text', left: 100, top: '67.6%', style: { text: 'MACD(12,26,9)', fill: MUTED, font: '11px "PingFang SC", sans-serif' } },
+      { type: 'text', left: 104, top: '52.1%', style: { text: '成交量（手）', fill: MUTED, font: '11px "PingFang SC", sans-serif' } },
+      { type: 'text', left: 104, top: '67.2%', style: { text: 'MACD(12,26,9)', fill: MUTED, font: '11px "PingFang SC", sans-serif' } },
     ],
     xAxis: [0, 1, 2].map((g) => ({
       type: 'category',
@@ -167,19 +169,19 @@ export function klineOption(d, opt = {}) {
     yAxis: [
       {
         gridIndex: 0, scale: true, splitNumber: 4,
-        axisLabel: { color: MUTED, fontSize: 10 },
+        axisLabel: { color: MUTED, fontSize: 11 },
         splitLine: { lineStyle: { color: GRID } },
         axisLine: { show: false },
       },
       {
         gridIndex: 1, scale: true, splitNumber: 2,
-        axisLabel: { color: MUTED, fontSize: 10, formatter: (v) => (v >= 1e4 ? (v / 1e4).toFixed(0) + '万' : v) },
+        axisLabel: { color: MUTED, fontSize: 11, formatter: (v) => (v >= 1e4 ? (v / 1e4).toFixed(0) + '万' : v) },
         splitLine: { lineStyle: { color: GRID } },
         axisLine: { show: false },
       },
       {
         gridIndex: 2, scale: true, splitNumber: 2,
-        axisLabel: { color: MUTED, fontSize: 10 },
+        axisLabel: { color: MUTED, fontSize: 11 },
         splitLine: { lineStyle: { color: GRID } },
         axisLine: { show: false },
       },
@@ -194,13 +196,15 @@ export function klineOption(d, opt = {}) {
       { type: 'inside', xAxisIndex: [0, 1, 2], start: zoomStart, end: 100 },
       {
         type: 'slider', xAxisIndex: [0, 1, 2], start: zoomStart, end: 100,
-        bottom: 8, height: 18, borderColor: 'transparent',
-        backgroundColor: 'rgba(255,255,255,0.04)',
-        fillerColor: 'rgba(91,143,201,0.18)',
-        handleStyle: { color: '#5b8fc9' },
+        bottom: 6, height: 14, borderColor: 'transparent',
+        backgroundColor: 'transparent',
+        fillerColor: 'rgba(77,141,255,0.10)',
+        handleSize: 14,
+        handleStyle: { color: 'rgba(77,141,255,0.5)' },
+        moveHandleSize: 4,
         textStyle: { color: MUTED, fontSize: 10 },
-        dataBackground: { lineStyle: { color: '#2a323d' }, areaStyle: { color: 'rgba(255,255,255,0.03)' } },
-        selectedDataBackground: { lineStyle: { color: '#3f6a94' }, areaStyle: { color: 'rgba(91,143,201,0.12)' } },
+        dataBackground: { lineStyle: { color: 'rgba(255,255,255,0.10)' }, areaStyle: { color: 'transparent' } },
+        selectedDataBackground: { lineStyle: { color: 'rgba(77,141,255,0.35)' }, areaStyle: { color: 'rgba(77,141,255,0.06)' } },
       },
     ],
     series: [
@@ -228,7 +232,7 @@ export function klineOption(d, opt = {}) {
         data: vol,
         barMaxWidth: 12,
       },
-      lineSeries('VOL MA5', vma5, '#d8b467', 1, 1),
+      lineSeries('VOL MA5', vma5, 'rgba(232,180,95,0.9)', 1, 1),
       ...macdSeries,
       ...rsiSeries,
     ],
@@ -244,33 +248,33 @@ export function compareOption(d) {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
-      backgroundColor: 'rgba(15,19,24,0.94)',
-      borderColor: '#2a323d',
-      textStyle: { color: '#e6e9ee', fontSize: 12 },
+      backgroundColor: TIP_BG,
+      borderColor: TIP_LINE,
+      textStyle: { color: '#e7ecf3', fontSize: 12 },
       valueFormatter: (v) => (v == null ? '-' : v.toFixed(2)),
     },
-    grid: { left: 58, right: 30, top: 44, bottom: 42 },
+    grid: { left: 62, right: 32, top: 46, bottom: 74 },
     xAxis: {
       type: 'category',
       data: d.dates,
       boundaryGap: false,
-      axisLabel: { color: MUTED, fontSize: 10, hideOverlap: true, formatter: (v) => String(v).slice(5) },
+      axisLabel: { color: MUTED, fontSize: 11, hideOverlap: true, formatter: (v) => String(v).slice(5) },
       axisLine: { lineStyle: { color: GRID } },
       axisTick: { show: false },
     },
     yAxis: {
       type: 'value',
       scale: true,
-      axisLabel: { color: MUTED, fontSize: 10 },
+      axisLabel: { color: MUTED, fontSize: 11 },
       splitLine: { lineStyle: { color: GRID } },
     },
     dataZoom: [
       { type: 'inside', start: 0, end: 100 },
-      { type: 'slider', start: 0, end: 100, bottom: 8, height: 16, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.04)', fillerColor: 'rgba(91,143,201,0.18)', handleStyle: { color: '#5b8fc9' }, textStyle: { color: MUTED, fontSize: 10 } },
+      { type: 'slider', start: 0, end: 100, bottom: 6, height: 14, borderColor: 'transparent', backgroundColor: 'transparent', fillerColor: 'rgba(77,141,255,0.10)', handleSize: 14, handleStyle: { color: 'rgba(77,141,255,0.5)' }, textStyle: { color: MUTED, fontSize: 10 } },
     ],
     series: [
-      { name: `${d.meta.name}(${d.meta.code})`, type: 'line', data: d.stock, showSymbol: false, lineStyle: { color: '#e8c46a', width: 1.8 }, areaStyle: { color: 'rgba(232,196,106,0.08)' } },
-      { name: `${d.meta.symbol}`, type: 'line', data: d.index, showSymbol: false, lineStyle: { color: '#5b8fc9', width: 1.4, type: 'dashed' } },
+      { name: `${d.meta.name}(${d.meta.code})`, type: 'line', data: d.stock, showSymbol: false, lineStyle: { color: '#e8b45f', width: 1.6 }, itemStyle: { color: '#e8b45f' }, areaStyle: { color: 'rgba(232,180,95,0.10)' } },
+      { name: `${d.meta.symbol}`, type: 'line', data: d.index, showSymbol: false, lineStyle: { color: 'rgba(126,186,224,0.95)', width: 1.4, type: 'dashed' }, itemStyle: { color: 'rgba(126,186,224,0.95)' } },
     ],
   }
 }
@@ -281,7 +285,7 @@ export function minuteOption(d) {
   const prev = d.bars.length ? d.bars[0].o : 0
   const vol = d.bars.map((b) => ({
     value: b.v,
-    itemStyle: { color: b.c >= b.o ? 'rgba(229,72,77,0.55)' : 'rgba(22,181,127,0.55)' },
+    itemStyle: { color: b.c >= b.o ? 'rgba(240,97,107,0.5)' : 'rgba(43,189,143,0.5)' },
   }))
   const pct = ((price[price.length - 1] / prev - 1) * 100).toFixed(2)
   return {
@@ -292,39 +296,40 @@ export function minuteOption(d) {
       text: `${d.meta.name} 分时（${d.meta.trading_day}）`,
       subtext: `收 ${price[price.length - 1]}　相对开盘 ${pct}%　数据源 ${d.meta.source}`,
       left: 8, top: 0,
-      textStyle: { color: '#e6e9ee', fontSize: 14, fontWeight: 600 },
+      textStyle: { color: '#e7ecf3', fontSize: 15, fontWeight: 600 },
       subtextStyle: { color: MUTED, fontSize: 11 },
     },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
-      backgroundColor: 'rgba(15,19,24,0.94)',
-      borderColor: '#2a323d',
-      textStyle: { color: '#e6e9ee', fontSize: 12 },
+      backgroundColor: TIP_BG,
+      borderColor: TIP_LINE,
+      textStyle: { color: '#e7ecf3', fontSize: 12 },
     },
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    graphic: [{ type: 'text', left: 106, top: '72.6%', style: { text: '成交量（手）', fill: MUTED, font: '11px "PingFang SC", sans-serif' } }],
     grid: [
-      { left: 62, right: 30, top: 56, height: '56%' },
-      { left: 62, right: 30, top: '76%', height: '16%' },
+      { left: 66, right: 34, top: 56, height: '55%' },
+      { left: 66, right: 34, top: '75%', height: '14%' },
     ],
     xAxis: [0, 1].map((g) => ({
       type: 'category', gridIndex: g, data: t, boundaryGap: false,
-      axisLabel: { show: g === 1, color: MUTED, fontSize: 10, hideOverlap: true },
+      axisLabel: { show: g === 1, color: MUTED, fontSize: 11, hideOverlap: true },
       axisLine: { lineStyle: { color: GRID } },
       axisTick: { show: false },
       splitLine: { show: false },
     })),
     yAxis: [
-      { gridIndex: 0, scale: true, splitNumber: 4, axisLabel: { color: MUTED, fontSize: 10 }, splitLine: { lineStyle: { color: GRID } }, axisLine: { show: false } },
-      { gridIndex: 1, scale: true, splitNumber: 2, axisLabel: { color: MUTED, fontSize: 10 }, splitLine: { lineStyle: { color: GRID } }, axisLine: { show: false }, name: '成交量(手)', nameTextStyle: { color: MUTED, fontSize: 10, align: 'left' } },
+      { gridIndex: 0, scale: true, splitNumber: 4, axisLabel: { color: MUTED, fontSize: 11 }, splitLine: { lineStyle: { color: GRID } }, axisLine: { show: false } },
+      { gridIndex: 1, scale: true, splitNumber: 2, axisLabel: { color: MUTED, fontSize: 11 }, splitLine: { lineStyle: { color: GRID } }, axisLine: { show: false } },
     ],
     dataZoom: [{ type: 'inside', xAxisIndex: [0, 1], start: 0, end: 100 }],
     series: [
       {
         name: '价格', type: 'line', xAxisIndex: 0, yAxisIndex: 0, data: price,
         showSymbol: false, smooth: false,
-        lineStyle: { color: '#5b8fc9', width: 1.4 },
-        areaStyle: { color: 'rgba(91,143,201,0.16)' },
+        lineStyle: { color: '#4d8dff', width: 1.5 },
+        areaStyle: { color: 'rgba(77,141,255,0.14)' },
       },
       { name: '成交量', type: 'bar', xAxisIndex: 1, yAxisIndex: 1, data: vol, barMaxWidth: 6 },
     ],
@@ -332,3 +337,8 @@ export function minuteOption(d) {
 }
 
 export { echarts }
+
+
+
+
+

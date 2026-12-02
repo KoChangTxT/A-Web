@@ -119,8 +119,11 @@ export default function App () {
     <div className='shell'>
       <div className='topbar'>
         <div className='brand'>
-          <h1>A股行情分析</h1>
-          <span>K线 · 成交量 · 技术指标</span>
+          <div className='mark'>A</div>
+          <div>
+            <h1>A 股行情分析</h1>
+            <span>K 线 · 量能 · 技术指标</span>
+          </div>
         </div>
         <div className='searchbox'>
           <input
@@ -145,26 +148,26 @@ export default function App () {
 
       {err && <div className='errors'>{err}</div>}
 
-      <div className='quote'>
-        <div className='card'>
+      <div className='band'>
+        <div className='q-item'>
           <div className='q-label'>标的</div>
-          <div className='q-value'>{meta ? meta.name : (quote ? quote.name : '-')}</div>
+          <div className='q-name'>{meta ? meta.name : (quote ? quote.name : '-')}</div>
           <div className='q-sub'>{code} · {meta ? meta.adjust : 'qfq'} 前复权</div>
         </div>
-        <div className='card'>
-          <div className='q-label'>最新收盘 / 快照</div>
-          <div className={`q-value ${pctCls}`}>{quote && quote.price != null ? quote.price : (last ? last.c : '-')}</div>
-          <div className='q-sub'>
+        <div className='q-item'>
+          <div className='q-label'>最新价</div>
+          <div className={`q-price ${pctCls}`}>{quote && quote.price != null ? quote.price : (last ? last.c : '-')}</div>
+          <div className={`q-sub ${pctCls}`}>
             {quote && quote.pct != null ? `${quote.pct >= 0 ? '+' : ''}${quote.pct}%` : (meta ? '至 ' + meta.last : '')}
           </div>
         </div>
-        <div className='card'>
-          <div className='q-label'>成交量 / 成交额</div>
-          <div className='q-value'>{last ? (last.v / 10000).toFixed(2) + ' 万手' : '-'}</div>
+        <div className='q-item'>
+          <div className='q-label'>成交</div>
+          <div className='q-value'>{last ? (last.v / 10000).toFixed(2) : '-'}<span className='unit'> 万手</span></div>
           <div className='q-sub'>{last ? (last.a / 1e8).toFixed(2) + ' 亿元' : ''}</div>
         </div>
-        <div className='card'>
-          <div className='q-label'>指标读数</div>
+        <div className='q-item'>
+          <div className='q-label'>指标</div>
           <div className='q-value'>RSI {fmt(tail(ind && ind.rsi14), 1)}</div>
           <div className='q-sub'>MACD {fmt(tail(ind && ind.macd))} · MA20 {fmt(tail(ind && ind.ma20))}</div>
         </div>
@@ -213,9 +216,15 @@ export default function App () {
       )}
 
       <div className='foot'>
-        数据来源：{meta ? meta.source : '—'}（新浪 / 东方财富双源，失败自动切换）；复权：前复权 qfq；成交量单位：手。<br />
-        指标口径：MA 简单移动均线，MACD(12,26,9) 柱=2×(DIF−DEA)，RSI14 采用 Wilder 平滑，BOLL(20,2)。<br />
-        本页面为教学演示，不构成投资建议。
+        <span>数据源 <b>{meta ? meta.source : '—'}</b>（新浪 / 东财双源）</span>
+        <span className='sep'>|</span>
+        <span>前复权 <b>qfq</b></span>
+        <span className='sep'>|</span>
+        <span>成交量 <b>手</b></span>
+        <span className='sep'>|</span>
+        <span>MA 简单均线 · MACD(12,26,9) 柱=2×(DIF−DEA) · RSI14 Wilder · BOLL(20,2)</span>
+        <span className='sep'>|</span>
+        <span>教学演示，不构成投资建议</span>
       </div>
     </div>
   )
