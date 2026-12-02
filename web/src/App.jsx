@@ -1,0 +1,222 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { echarts, klineOption, compareOption, minuteOption } from './charts.js'
+
+async function api (path) {
+  const r = await fetch(path)
+  if (!r.ok) {
+    let msg = ''
+    try { msg = (await r.json()).detail } catch (e) { msg = await r.text() }
+    throw new Error(msg || ('HTTP ' + r.status))
+  }
+  return r.json()
+}
+
+export default function App () {
+  const qs = new URLSearchParams(window.location.search)
+  const initCode = /^\d{6}$/.test(qs.get('code') || '') ? qs.get('code') : '600519'
+  const initTab = ['kline', 'minute', 'compare'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
+
+  const [input, setInput] = useState(initCode)
+  const [code, setCode] = useState(initCode)
+  const [days, setDays] = useState(250)
+  const [tab, setTab] = useState(initTab)
+  const [opt, setOpt] = useState({ ma: true, boll: false, rsi: false })
+  const [data, setData] = useState(null)
+  const [cmp, setCmp] = useState(null)
+  const [min, setMin] = useState(null)
+  const [quote, setQuote] = useState(null)
+  const [err, setErr] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [sug, setSug] = useState([])
+
+  const holder = useRef(null)
+  const chart = useRef(null)
+
+  useEffect(() => {
+    if (!holder.current) return
+    chart.current = echarts.init(holder.current, null, { renderer: 'canvas' })
+    const onResize = () => chart.current && chart.current.resize()
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      chart.current && chart.current.dispose()
+      chart.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    setErr('')
+    const q = `/api/kline?code=${code}&days=${days}`
+    api(q)
+      .then((d) => { if (alive) setData(d) })
+      .catch((e) => { if (alive) { setData(null); setErr(String(e.message || e)) } })
+      .finally(() => { if (alive) setLoading(false) })
+    api(`/api/quote?code=${code}`)
+      .then((d) => { if (alive) setQuote(d) })
+      .catch(() => { if (alive) setQuote(null) })
+    return () => { alive = false }
+  }, [code, days])
+
+  useEffect(() => {
+    if (tab !== 'minute') return
+    let alive = true
+    setLoading(true)
+    setErr('')
+    api(`/api/minute?code=${code}&period=1`)
+      .then((d) => { if (alive) setMin(d) })
+      .catch((e) => { if (alive) { setMin(null); setErr(String(e.message || e)) } })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [tab, code])
+
+  useEffect(() => {
+    if (tab !== 'compare') return
+    let alive = true
+    setLoading(true)
+    setErr('')
+    api(`/api/compare?code=${code}&days=120`)
+      .then((d) => { if (alive) setCmp(d) })
+      .catch((e) => { if (alive) { setCmp(null); setErr(String(e.message || e)) } })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [tab, code])
+
+  useEffect(() => {
+    if (!chart.current) return
+    if (tab === 'kline' && data) chart.current.setOption(klineOption(data, opt), true)
+    if (tab === 'compare' && cmp) chart.current.setOption(compareOption(cmp), true)
+    if (tab === 'minute' && min) chart.current.setOption(minuteOption(min), true)
+  }, [data, cmp, min, opt, tab])
+
+  const onInput = useCallback((v) => {
+    setInput(v)
+    if (!/^\d{2,6}$/.test(v)) { setSug([]); return }
+    clearTimeout(window.__st)
+    window.__st = setTimeout(() => {
+      api(`/api/search?q=${encodeURIComponent(v)}`).then((d) => setSug(d.items.slice(0, 8))).catch(() => setSug([]))
+    }, 260)
+  }, [])
+
+  const submit = (c) => {
+    const t = (c || input).trim()
+    if (!/^\d{6}$/.test(t)) { setErr('请输入 6 位股票代码，例如 600519'); return }
+    setSug([])
+    setInput(t)
+    if (t === code) { setDays((x) => x) } else setCode(t)
+  }
+
+  const meta = data && data.meta
+  const last = data && data.bars[data.bars.length - 1]
+  const ind = data && data.ind
+  const tail = (arr) => { const v = arr && arr[arr.length - 1]; return v == null ? '-' : v }
+  const fmt = (v, n = 2) => (v == null || v === '-' ? '-' : Number(v).toFixed(n))
+
+  const pctCls = quote && quote.pct != null ? (quote.pct >= 0 ? 'up' : 'down') : ''
+
+  return (
+    <div className='shell'>
+      <div className='topbar'>
+        <div className='brand'>
+          <h1>A股行情分析</h1>
+          <span>K线 · 成交量 · 技术指标</span>
+        </div>
+        <div className='searchbox'>
+          <input
+            type='text'
+            value={input}
+            placeholder='输入股票代码 / 名称'
+            onChange={(e) => onInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') submit() }}
+          />
+          <button className='primary' onClick={() => submit()}>加载</button>
+          {sug.length > 0 && (
+            <div className='suggest'>
+              {sug.map((s) => (
+                <div key={s.code} onClick={() => { setSug([]); setInput(s.code); setCode(s.code) }}>
+                  <b>{s.name}</b><span>{s.code}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {err && <div className='errors'>{err}</div>}
+
+      <div className='quote'>
+        <div className='card'>
+          <div className='q-label'>标的</div>
+          <div className='q-value'>{meta ? meta.name : (quote ? quote.name : '-')}</div>
+          <div className='q-sub'>{code} · {meta ? meta.adjust : 'qfq'} 前复权</div>
+        </div>
+        <div className='card'>
+          <div className='q-label'>最新收盘 / 快照</div>
+          <div className={`q-value ${pctCls}`}>{quote && quote.price != null ? quote.price : (last ? last.c : '-')}</div>
+          <div className='q-sub'>
+            {quote && quote.pct != null ? `${quote.pct >= 0 ? '+' : ''}${quote.pct}%` : (meta ? '至 ' + meta.last : '')}
+          </div>
+        </div>
+        <div className='card'>
+          <div className='q-label'>成交量 / 成交额</div>
+          <div className='q-value'>{last ? (last.v / 10000).toFixed(2) + ' 万手' : '-'}</div>
+          <div className='q-sub'>{last ? (last.a / 1e8).toFixed(2) + ' 亿元' : ''}</div>
+        </div>
+        <div className='card'>
+          <div className='q-label'>指标读数</div>
+          <div className='q-value'>RSI {fmt(tail(ind && ind.rsi14), 1)}</div>
+          <div className='q-sub'>MACD {fmt(tail(ind && ind.macd))} · MA20 {fmt(tail(ind && ind.ma20))}</div>
+        </div>
+      </div>
+
+      <div className='toolbar'>
+        <div className='tabs'>
+          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比']].map(([k, label]) => (
+            <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{label}</button>
+          ))}
+        </div>
+        <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <option value={120}>近 120 日</option>
+          <option value={250}>近 250 日</option>
+          <option value={500}>近 500 日</option>
+          <option value={1000}>近 1000 日</option>
+        </select>
+        <button className={'toggle' + (opt.ma ? ' on' : '')} onClick={() => setOpt({ ...opt, ma: !opt.ma })}>MA</button>
+        <button className={'toggle' + (opt.boll ? ' on' : '')} onClick={() => setOpt({ ...opt, boll: !opt.boll })}>BOLL</button>
+        <button className={'toggle' + (opt.rsi ? ' on' : '')} onClick={() => setOpt({ ...opt, rsi: !opt.rsi })}>RSI</button>
+      </div>
+
+      <div className={'chart-wrap' + (tab === 'compare' ? ' compact' : '')}>
+        <div ref={holder} style={{ width: '100%', height: '100%' }} />
+        {loading && <div className='spin'>数据加载中…</div>}
+      </div>
+
+      {tab === 'kline' && data && (
+        <div className='sig-list'>
+          {data.signals.length === 0 && <span className='chip'>区间内无涨停/跌停/异常放量事件</span>}
+          {data.signals.slice(-8).reverse().map((s, i) => (
+            <span key={i} className={'chip ' + (s.type === 'limit_up' ? 'lu' : s.type === 'limit_down' ? 'ld' : 'vol')}>
+              {s.d} {s.text}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {tab === 'compare' && cmp && (
+        <div className='sig-list'>
+          <span className='chip'>{cmp.meta.name} 区间收益 {cmp.meta.stock_ret}%</span>
+          <span className='chip'>沪深300 {cmp.meta.index_ret}%</span>
+          <span className='chip'>相关系数 {cmp.meta.corr}</span>
+          <span className='chip'>Beta {cmp.meta.beta}</span>
+        </div>
+      )}
+
+      <div className='foot'>
+        数据来源：{meta ? meta.source : '—'}（新浪 / 东方财富双源，失败自动切换）；复权：前复权 qfq；成交量单位：手。<br />
+        指标口径：MA 简单移动均线，MACD(12,26,9) 柱=2×(DIF−DEA)，RSI14 采用 Wilder 平滑，BOLL(20,2)。<br />
+        本页面为教学演示，不构成投资建议。
+      </div>
+    </div>
+  )
+}

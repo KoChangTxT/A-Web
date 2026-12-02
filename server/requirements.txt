@@ -1,0 +1,5 @@
+fastapi==0.162.5
+uvicorn[standard]==0.38.0
+akshare==1.18.88
+pandas==2.3.3
+numpy>=1.26

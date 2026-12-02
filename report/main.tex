@@ -1,0 +1,99 @@
+\documentclass[10pt]{article}
+
+\usepackage[a4paper, left=1.9cm, right=1.9cm, top=1.2cm, bottom=1.2cm]{geometry}
+
+\usepackage{ctex}
+\usepackage{amsmath,amsfonts,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\punctstyle{kaiming}
+
+\captionsetup{font=small, labelfont=bf, skip=2pt}
+\setlength{\parskip}{1.5pt}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-1.7ex \@plus -0.3ex \@minus -0.2ex}%
+  {0.3ex \@plus 0.1ex}%
+  {\normalfont\large\bfseries}}
+\makeatother
+
+\begin{document}
+\linespread{0.96}\selectfont
+
+\begin{center}
+    {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}\\[3pt]
+    {\large \bfseries —— 基于 Vibe Coding 的 A 股行情可视化系统（阶段一）}\\[6pt]
+    {\kaishu\small
+    实践名称\ \underline{\makebox[7em][c]{\small 行情基座构建}}\quad
+    指导教师\ \underline{\makebox[5em][c]{\small 李润楠}}\quad
+    姓名\ \underline{\makebox[4em][c]{\small 张柯}}\quad
+    学号\ \underline{\makebox[6.8em][c]{\small 2026111784}}\quad
+    日期\ \underline{\makebox[5.8em][c]{\small 2026.12.02}}\par}
+\end{center}
+\vspace{-6pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{-12pt}
+
+\section*{\centering 一、引言}
+后续阶段要以条件化模型刻画 $y=f(x\mid c)$，但预测先得有可复现的行情基座。阶段一不建模，只把\textbf{数据—指标—图表}链路做通并放到公网：输入 6 位代码，返回真实 A 股日线与分时，按统一口径计算技术指标，在前端渲染规范的 K 线组合图。口径一致是本阶段最硬的要求——复权方式、成交量单位、交易日对齐、涨跌停规则任一处不统一，“信号”就只是噪声。
+
+\section*{\centering 二、方法}
+系统按三层解耦，以自然语言迭代（Vibe Coding）完成，可读性优先于极限性能。
+
+\textbf{（1）数据层。}新浪为主、东财兜底（东财对云厂商出口 IP 间歇限流，实测 \texttt{RemoteDisconnected}）；统一 12\,s 超时、指数退避与 SQLite 缓存（日线 TTL 300\,s）；三处口径修正：复权统一 \texttt{qfq}、新浪成交量由“股”折算为“手”（除以 100）、缓存命中须满足 $\min(d_{\text{cached}})\leq d_{\text{start}}+7$ 天。
+
+\textbf{（2）指标层。}MA(5/10/20/60)、BOLL(20,2)、RSI14（Wilder 平滑，$\alpha=1/14$）、MACD(12,26,9)，柱 $=2\times(\mathrm{DIF}-\mathrm{DEA})$，全部向量化；涨跌停阈值按板块生成（主板 ST 5\%、主板 10\%、创业板/科创板 20\%、北交所 30\%），据此产出放量、涨停、跌停事件。
+
+\textbf{（3）呈现层。}React 18 + ECharts 5，单实例三 grid（价 46\%、量 12\%、MACD 15\%）共享 x 轴与十字光标，RSI 叠加右轴；分时与指数对比复用同一 option 构造器。
+
+\textbf{（4）部署。}2 vCPU / 4\,GiB 云服务器（Ubuntu 22.04），venv + systemd + nginx 8080 反向代理，不引入容器。
+
+\section*{\centering 三、实验}
+\textbf{数据。}贵州茅台（600519）近 250 个交易日（2025-11-20 至 2026-12-01）。\textbf{结果。}图~\ref{fig:main}(a) 中 K 线叠加四条均线与 BOLL，成交量柱按涨跌着色，MACD 与 DIF/DEA 同轴；窗口内自动检出 6 处放量（$\geq 2\times$ 20 日均量），当日涨跌幅 3.4\%--8.6\%。表~\ref{tab:boards} 的多板块冒烟结果与规则一致：ST 仅在主板降为 5\%，创业板/科创板戴帽仍为 20\%，北交所统一 30\%；250 根日线首次请求 1.06--1.28\,s、缓存命中 47--141\,ms，1000 根冷请求 0.87\,s。图~\ref{fig:main}(b) 显示茅台区间收益 $+20.04\%$、沪深 300 $-13.39\%$，相关系数 $-0.21$、$\beta=-0.24$，个股与大盘在该窗口已明显脱钩。
+
+\begin{table}[h]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\caption{多板块行情接口冒烟结果（近 250 个交易日）}
+\label{tab:boards}
+\vspace{-2pt}
+\begin{tabular}{llcccc}
+\toprule
+代码 & 名称 & 板块 & 涨跌停阈值 & 根数 & 区间 \\
+\midrule
+600519 & 贵州茅台 & 沪主板 & 10\% & 250 & 2025-11-20$\sim$2026-12-01 \\
+000001 & 平安银行 & 深主板 & 10\% & 250 & 2025-11-20$\sim$2026-12-01 \\
+300750 & 宁德时代 & 创业板 & 20\% & 250 & 2025-11-20$\sim$2026-12-01 \\
+688111 & 金山办公 & 科创板 & 20\% & 250 & 2025-11-20$\sim$2026-12-01 \\
+920023 & *ST田野 & 北交所 & 30\% & 250 & 2025-11-19$\sim$2026-12-01 \\
+600079 & ST人福 & 沪主板(ST) & 5\% & 250 & 2025-11-19$\sim$2026-12-01 \\
+\bottomrule
+\end{tabular}
+\vspace{-4pt}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tabular}{@{}c@{\hspace{0.4cm}}c@{}}
+\includegraphics[height=3.95cm]{fig/crop_kline.png} &
+\includegraphics[height=3.95cm]{fig/crop_compare.png}\\[1pt]
+{\footnotesize (a) 日 K 三联图（价/量/MACD）} &
+{\footnotesize (b) 与沪深 300 归一化对比}\\
+\end{tabular}
+\caption{系统运行截图（\url{http://123.56.133.42:8080}，2026-12-02 实测）}
+\label{fig:main}
+\end{figure}
+
+\section*{\centering 四、结论}
+数据—指标—图表链路已跑通并公网可访问，同一套接口既能看图、也能为阶段二的 $x$ 与 $c$ 供数。局限：北交所 83xxxx/43xxxx 老代码缺少可用日线源（东财在本机出口被限流），暂无实时推送与回测。下一步把行情、指标与事件拼成 $x$、市场状态与板块宏观作 $c$，训练条件化模型并滚动回测。
+
+\end{document}
+
