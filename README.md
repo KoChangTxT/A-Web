@@ -2,6 +2,7 @@
 
 输入股票代码 → 取真实 A 股行情 → 前端渲染 K 线 / 成交量 / 技术指标，前后端分离，公网可访问。
 
+- 代码仓库：<https://github.com/KoChangTxT/A-Web>
 - 线上地址：<http://123.56.133.42:8080>
 - 深链接：`?code=600519&tab=kline`、`?code=600519&tab=minute`、`?code=600519&tab=compare`
 - 一页纸报告：[`report/main.pdf`](report/main.pdf)（LaTeX 源码 [`report/main.tex`](report/main.tex)）
