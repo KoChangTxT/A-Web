@@ -1,0 +1,97 @@
+\documentclass[10pt]{article}
+
+\usepackage[a4paper, left=1.9cm, right=1.9cm, top=1.2cm, bottom=1.2cm]{geometry}
+
+\usepackage{ctex}
+\usepackage{amsmath,amsfonts,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\punctstyle{kaiming}
+
+\captionsetup{font=small, labelfont=bf, skip=2pt}
+\setlength{\parskip}{1.5pt}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-1.7ex \@plus -0.3ex \@minus -0.2ex}%
+  {0.3ex \@plus 0.1ex}%
+  {\normalfont\large\bfseries}}
+\makeatother
+
+\begin{document}
+\linespread{0.96}\selectfont
+
+\begin{center}
+    {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}\\[3pt]
+    {\large \bfseries —— 阶段二：A 股场外文本信息源的接入、清洗与去重}\\[4pt]
+    {\kaishu\small
+    实践名称\ \underline{\makebox[8em][c]{\small 行情基座构建}}\quad
+    指导教师\ \underline{\makebox[5em][c]{\small 李润楠}}\quad
+    成绩评定\ \underline{\hspace{4em}}\par
+    \vspace{1pt}
+    姓名\ \underline{\makebox[4em][c]{\small 张柯}}\quad
+    学号\ \underline{\makebox[6.8em][c]{\small 2026111784}}\quad
+    实践日期\ \underline{\makebox[6em][c]{\small 2026.12.08}}\par}
+\end{center}
+\vspace{-6pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{-12pt}
+
+\section*{\centering 一、引言}
+阶段一交付了可复现的数值行情基座，但条件化模型 $y=f(x\mid c)$ 里的 $c$ 不能只有价格与成交——市场叙事、公司事件与资金流向的解释都以非结构化文本存在。阶段二因此不建模，只把\textbf{文本—清洗—去重—展示}这条链路做通：输入 6 位代码，自动抓取真实场外资讯，结构化落库，并在前端可读地呈现。与阶段一同一原则：口径必须显式写进代码，否则“清洗”只是删空格。
+
+\section*{\centering 二、方法}
+\textbf{（1）多源采集。}单一源在云服务器出口 IP 上会被限流或返回空表，故三源互补、全部走 akshare 公开接口：东方财富个股新闻（与代码强相关）、财联社电报快讯、东方财富全球财经快讯。逐源捕获异常，单源失败不影响整体；返回体中的 \texttt{sources} 字段记录每源条数，便于复现。
+
+\textbf{（2）文本清洗。}统一四步：去 HTML 标签、反转义实体、压缩空白（含全角空格与零宽字符）、时间归一。另加一条正文质量判据：中文字符不足 12 个或占比低于 25\% 的正文，判为网页抓取残留的\textbf{数字表格噪声}，整段丢弃、只留标题——例如“12 月 8 日 22 只股收盘后交易额超 500 万元”一条，正文实为行情表格，前端因此标注“正文为表格噪声，已丢弃”。
+
+\textbf{（3）去重。}两级判据：标题归一化（去标点、转小写）后取 MD5 作主键，判\textbf{完全重复}；标题字符二元组的 Jaccard 相似度 $\geq 0.85$ 判\textbf{近似重复}。去重在\textbf{跨源合并之后}执行——同一条新闻常同时出现在东财与财联社，跨源重复正是去重能真正吃到的部分。
+
+\textbf{（4）存储与接口。}SQLite 表 \texttt{news(code,key,site,title,pub,url,summary,n\_chars,fetched)}，主键 $(code,key)$ 保证幂等写入；接口 \texttt{GET /api/news?code=\&q=\&limit=} 返回 \texttt{meta\{raw,dup\_exact,dup\_near,kept,shown\}} 与条目，结果缓存 600\,s。
+
+\textbf{（5）前端呈现。}新增第四个 tab“资讯”：顶部一行给出源构成、原始条数、两类重复数、去重后条数与\textbf{去重率}；条目按“相关性优先、时间倒序”排列，正文被丢弃者显式标注原因。
+
+\section*{\centering 三、实验}
+\textbf{数据。}贵州茅台（600519），2026-12-08 20:35 实测。表~\ref{tab:src} 为三源合并与去重结果：原始 230 条，跨源完全重复 8 条、近似重复 0 条，去重后 222 条，去重率 3.5\%；与“贵州茅台”直接相关的条目（个股新闻源）按相关性排序全部位于列表前列。图~\ref{fig:news} 为前端“资讯”页实测截图。
+
+\begin{table}[h]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\caption{三源合并与去重结果（600519，2026-12-08）}
+\label{tab:src}
+\vspace{-2pt}
+\begin{tabular}{llcc}
+\toprule
+数据源 & 内容 & 条数 & 备注 \\
+\midrule
+eastmoney-news   & 东方财富 个股新闻 & 10  & 与代码强相关 \\
+cls-telegraph    & 财联社 电报快讯   & 20  & 市场级 \\
+eastmoney-global & 东方财富 全球快讯 & 200 & 市场级 \\
+\midrule
+合计   & — & 230 & 完全重复 8，近似重复 0 \\
+去重后 & — & 222 & 去重率 3.5\% \\
+\bottomrule
+\end{tabular}
+\vspace{-4pt}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.80\textwidth]{fig/news.png}
+\caption{前端“资讯”页：三源统计、去重率与清洗后的条目（\url{http://123.56.133.42:8080/?code=600519&tab=news}）}
+\label{fig:news}
+\end{figure}
+
+\section*{\centering 四、结论}
+场外文本链路已跑通并部署在公网：三源合并 230 条、去重后 222 条，正文噪声按判据丢弃，前端可直接查看。局限：近似重复判据在本次快照未触发（阈值偏严）、正文判据为启发式规则、暂无定时抓取与情感极性；下一步把标题与正文向量化，作为 $c$ 的文本通道接进条件化模型。
+
+\vspace{3pt}
+{\footnotesize\noindent 代码仓库：\url{https://github.com/KoChangTxT/A-Web}\hfill 在线访问：\url{http://123.56.133.42:8080}\par}
+
+\end{document}

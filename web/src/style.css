@@ -378,4 +378,41 @@ button.toggle.on {
 .q-price { font-size: 24px; }
 }
 
+/* ---------- 资讯（场外文本源） ---------- */
+
+.news {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.news-meta {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.news-meta b { color: var(--text); font-weight: 600; }
+
+.news-item { padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.news-item:last-child { border-bottom: 0; }
+
+.news-title { font-size: 13.5px; font-weight: 600; line-height: 1.5; }
+
+.news-title a { color: var(--text); text-decoration: none; }
+.news-title a:hover { color: var(--accent); }
+
+.news-sub { margin-top: 3px; color: var(--faint); font-size: 11px; }
+
+.news-body {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+
 

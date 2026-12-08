@@ -14,7 +14,7 @@ async function api (path) {
 export default function App () {
   const qs = new URLSearchParams(window.location.search)
   const initCode = /^\d{6}$/.test(qs.get('code') || '') ? qs.get('code') : '600519'
-  const initTab = ['kline', 'minute', 'compare'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
+  const initTab = ['kline', 'minute', 'compare', 'news'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
 
   const [input, setInput] = useState(initCode)
   const [code, setCode] = useState(initCode)
@@ -24,6 +24,7 @@ export default function App () {
   const [data, setData] = useState(null)
   const [cmp, setCmp] = useState(null)
   const [min, setMin] = useState(null)
+  const [news, setNews] = useState(null)
   const [quote, setQuote] = useState(null)
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
@@ -79,6 +80,18 @@ export default function App () {
     api(`/api/compare?code=${code}&days=120`)
       .then((d) => { if (alive) setCmp(d) })
       .catch((e) => { if (alive) { setCmp(null); setErr(String(e.message || e)) } })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [tab, code])
+
+  useEffect(() => {
+    if (tab !== 'news') return
+    let alive = true
+    setLoading(true)
+    setErr('')
+    api(`/api/news?code=${code}&limit=30`)
+      .then((d) => { if (alive) setNews(d) })
+      .catch((e) => { if (alive) { setNews(null); setErr(String(e.message || e)) } })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
   }, [tab, code])
@@ -175,7 +188,7 @@ export default function App () {
 
       <div className='toolbar'>
         <div className='tabs'>
-          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比']].map(([k, label]) => (
+          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比'], ['news', '资讯']].map(([k, label]) => (
             <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{label}</button>
           ))}
         </div>
@@ -190,7 +203,7 @@ export default function App () {
         <button className={'toggle' + (opt.rsi ? ' on' : '')} onClick={() => setOpt({ ...opt, rsi: !opt.rsi })}>RSI</button>
       </div>
 
-      <div className={'chart-wrap' + (tab === 'compare' ? ' compact' : '')}>
+      <div className={'chart-wrap' + (tab === 'compare' ? ' compact' : '')} style={tab === 'news' ? { display: 'none' } : undefined}>
         <div ref={holder} style={{ width: '100%', height: '100%' }} />
         {loading && <div className='spin'>数据加载中…</div>}
       </div>
@@ -213,6 +226,33 @@ export default function App () {
           <span className='chip'>相关系数 {cmp.meta.corr}</span>
           <span className='chip'>Beta {cmp.meta.beta}</span>
         </div>
+      )}
+
+      {tab === 'news' && news && (
+        <div className='news'>
+          <div className='news-meta'>
+            源 {Object.entries(news.meta.sources || {}).map(([k, v]) => `${k}(${v}条)`).join(' + ')} ·
+            原始 <b>{news.meta.raw}</b> 条 → 完全重复 <b>{news.meta.dup_exact}</b> ·
+            近似重复 <b>{news.meta.dup_near}</b> → 去重后 <b>{news.meta.kept}</b> 条
+            {news.meta.raw > 0 && <span> · 去重率 <b>{(((news.meta.raw - news.meta.kept) / news.meta.raw) * 100).toFixed(1)}%</b></span>}
+            {news.meta.keyword ? <span> · 与「{news.meta.keyword}」相关 {news.meta.rel}/{news.meta.shown}</span> : null}
+            <span> · 抓取于 {news.meta.fetched_at}</span>
+          </div>
+          {news.items.map((n, i) => (
+            <div className='news-item' key={i}>
+              <div className='news-title'>
+                {n.url ? <a href={n.url} target='_blank' rel='noreferrer'>{n.title}</a> : n.title}
+              </div>
+              <div className='news-sub'>
+                {n.pub} · {n.site} · {n.src} · {n.n_chars ? `清洗后 ${n.n_chars} 字` : '正文为表格噪声，已丢弃'}
+              </div>
+              {n.summary && <div className='news-body'>{n.summary}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+      {tab === 'news' && !news && !loading && (
+        <div className='sig-list'><span className='chip'>暂无资讯，稍后重试</span></div>
       )}
 
       <div className='foot'>

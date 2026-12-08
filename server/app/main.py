@@ -1,5 +1,6 @@
 """FastAPI 入口：行情、指标、对比、快照。"""
 
+import os
 from datetime import date, timedelta
 
 import numpy as np
@@ -9,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import data as D
 from . import indicators as I
+from . import news as N
 
 app = FastAPI(title="A股行情分析 API", version="1.0.0")
 app.add_middleware(
@@ -182,3 +184,23 @@ def quote(code: str):
             "pct": _r(r["pct"]), "volume": _r(r["vol"], 0), "amount": _r(r["amt"], 0),
             "turnover": _r(r["turn"], 2), "source": src,
             "as_of": pd.Timestamp.now().strftime("%H:%M:%S")}
+
+
+@app.get("/api/news")
+def api_news(code: str = "", q: str = "", limit: int = Query(30, ge=5, le=100)):
+    """场外文本源：清洗 + 去重后的资讯列表，附「原始 N → 去重后 M」统计。"""
+    code = code.strip()
+    if code and (not code.isdigit() or len(code) != 6):
+        raise HTTPException(400, "code 必须是 6 位数字，如 600519")
+    try:
+        return N.fetch(code=code, q=q.strip(), limit=limit)
+    except Exception as e:
+        raise HTTPException(503, f"文本源不可用: {type(e).__name__}: {e}")
+
+
+# 静态前端（可选）：设置 ASTOCK_WEB 指向 dist 目录时，同一端口即可访问页面
+_web = os.environ.get("ASTOCK_WEB", "")
+if _web and os.path.isdir(_web):
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/", StaticFiles(directory=_web, html=True), name="web")
