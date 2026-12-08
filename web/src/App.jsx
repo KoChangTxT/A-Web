@@ -25,6 +25,8 @@ export default function App () {
   const [cmp, setCmp] = useState(null)
   const [min, setMin] = useState(null)
   const [news, setNews] = useState(null)
+  const [kw, setKw] = useState('')
+  const [qKw, setQKw] = useState('')
   const [quote, setQuote] = useState(null)
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
@@ -89,12 +91,12 @@ export default function App () {
     let alive = true
     setLoading(true)
     setErr('')
-    api(`/api/news?code=${code}&limit=30`)
+    api(`/api/news?code=${code}&q=${encodeURIComponent(qKw)}&limit=30`)
       .then((d) => { if (alive) setNews(d) })
       .catch((e) => { if (alive) { setNews(null); setErr(String(e.message || e)) } })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [tab, code])
+  }, [tab, code, qKw])
 
   useEffect(() => {
     if (!chart.current) return
@@ -230,6 +232,16 @@ export default function App () {
 
       {tab === 'news' && news && (
         <div className='news'>
+          <div className='news-search'>
+            <input
+              type='text'
+              value={kw}
+              placeholder='按关键词筛选资讯，如 白酒 / 出口 / 高管'
+              onChange={(e) => setKw(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') setQKw(kw.trim()) }}
+            />
+            <button className='primary' onClick={() => setQKw(kw.trim())}>筛选</button>
+          </div>
           <div className='news-meta'>
             源 {Object.entries(news.meta.sources || {}).map(([k, v]) => `${k}(${v}条)`).join(' + ')} ·
             原始 <b>{news.meta.raw}</b> 条 → 完全重复 <b>{news.meta.dup_exact}</b> ·

@@ -395,6 +395,17 @@ button.toggle.on {
   line-height: 1.7;
 }
 
+.news-search {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.news-search input[type='text'] { width: 240px; padding: 8px 12px; }
+
+.news-search button { padding: 8px 16px; }
+
 .news-meta b { color: var(--text); font-weight: 600; }
 
 .news-item { padding: 11px 14px; border-bottom: 1px solid var(--line); }
