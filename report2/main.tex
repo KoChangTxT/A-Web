@@ -54,10 +54,10 @@
 
 \textbf{（4）存储与接口。}SQLite 表 \texttt{news(code,key,site,title,pub,url,summary,n\_chars,fetched)}，主键 $(code,key)$ 保证幂等写入；接口 \texttt{GET /api/news?code=\&q=\&limit=} 返回 \texttt{meta\{raw,dup\_exact,dup\_near,kept,shown\}} 与条目，结果缓存 600\,s。
 
-\textbf{（5）前端呈现。}新增第四个 tab“资讯”：顶部一行给出源构成、原始条数、两类重复数、去重后条数与\textbf{去重率}；条目按“相关性优先、时间倒序”排列，正文被丢弃者显式标注原因。
+\textbf{（5）前端呈现。}新增第四个 tab“资讯”：顶部一行给出源构成、原始条数、两类重复数、去重后条数与\textbf{去重率}，另设关键词筛选框，按标题/正文对结果二次过滤；条目按“相关性优先、时间倒序”排列，正文被丢弃者显式标注原因。
 
 \section*{\centering 三、实验}
-\textbf{数据。}贵州茅台（600519），2026-12-08 20:35 实测。表~\ref{tab:src} 为三源合并与去重结果：原始 230 条，跨源完全重复 8 条、近似重复 0 条，去重后 222 条，去重率 3.5\%；与“贵州茅台”直接相关的条目（个股新闻源）按相关性排序全部位于列表前列。图~\ref{fig:news} 为前端“资讯”页实测截图。
+\textbf{数据。}贵州茅台（600519），2026-12-08 21:03 实测。表~\ref{tab:src} 为三源合并与去重结果：原始 230 条，跨源完全重复 7 条、近似重复 0 条，去重后 223 条，去重率 3.0\%；与“贵州茅台”直接相关的条目（个股新闻源）按相关性排序全部位于列表前列。图~\ref{fig:news} 为前端“资讯”页实测截图。
 
 \begin{table}[h]
 \centering
@@ -74,8 +74,8 @@ eastmoney-news   & 东方财富 个股新闻 & 10  & 与代码强相关 \\
 cls-telegraph    & 财联社 电报快讯   & 20  & 市场级 \\
 eastmoney-global & 东方财富 全球快讯 & 200 & 市场级 \\
 \midrule
-合计   & — & 230 & 完全重复 8，近似重复 0 \\
-去重后 & — & 222 & 去重率 3.5\% \\
+合计   & — & 230 & 完全重复 7，近似重复 0 \\
+去重后 & — & 223 & 去重率 3.0\% \\
 \bottomrule
 \end{tabular}
 \vspace{-4pt}
@@ -83,13 +83,13 @@ eastmoney-global & 东方财富 全球快讯 & 200 & 市场级 \\
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.80\textwidth]{fig/news.png}
+\includegraphics[width=0.66\textwidth]{fig/news.png}
 \caption{前端“资讯”页：三源统计、去重率与清洗后的条目（\url{http://123.56.133.42:8080/?code=600519&tab=news}）}
 \label{fig:news}
 \end{figure}
 
 \section*{\centering 四、结论}
-场外文本链路已跑通并部署在公网：三源合并 230 条、去重后 222 条，正文噪声按判据丢弃，前端可直接查看。局限：近似重复判据在本次快照未触发（阈值偏严）、正文判据为启发式规则、暂无定时抓取与情感极性；下一步把标题与正文向量化，作为 $c$ 的文本通道接进条件化模型。
+场外文本链路已跑通并部署在公网：三源合并 230 条、去重后 223 条，正文噪声按判据丢弃，前端可直接查看。局限：近似重复判据在本次快照未触发（阈值偏严）、正文判据为启发式规则、暂无定时抓取与情感极性；下一步把标题与正文向量化，作为 $c$ 的文本通道接进条件化模型。
 
 \vspace{3pt}
 {\footnotesize\noindent 代码仓库：\url{https://github.com/KoChangTxT/A-Web}\hfill 在线访问：\url{http://123.56.133.42:8080}\par}
