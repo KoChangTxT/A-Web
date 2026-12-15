@@ -306,6 +306,57 @@ def name_of(code):
     return code
 
 
+def _amt_yuan(x):
+    """'29.47亿' / '1234万' / '0.5' -> 元（float）；无法解析返回 None。"""
+    if x is None:
+        return None
+    s = str(x).strip().replace(",", "").rstrip("%")
+    if not s or s == "-":
+        return None
+    try:
+        if s.endswith("亿"):
+            return float(s[:-1]) * 1e8
+        if s.endswith("万"):
+            return float(s[:-1]) * 1e4
+        return float(s)
+    except Exception:
+        return None
+
+
+_flow_cache = {}
+
+
+def moneyflow(code, ttl=300):
+    """新浪个股资金流快照（即时）：流入/流出/净额/成交额/换手率。
+
+    接口按全市场分页扫描，结果按代码进内存缓存，TTL 内不再重复抓取。
+    """
+    now = time.time()
+    hit = _flow_cache.get(code)
+    if hit and now - hit[0] < ttl:
+        return hit[1], "cache"
+
+    df = retry(lambda: ak.stock_fund_flow_individual(symbol="即时"), 2)
+    df = df.rename(columns={"股票代码": "code", "股票简称": "name"})
+    df["code"] = df["code"].astype(str).str.zfill(6)
+    row = df[df["code"] == code]
+    if len(row) == 0:
+        raise ValueError(f"{code} 不在资金流快照中")
+    r = row.iloc[0]
+    out = {
+        "name": str(r["name"]),
+        "price": _f(r.get("最新价")),
+        "pct": _amt_yuan(r.get("涨跌幅")),
+        "turnover": _amt_yuan(r.get("换手率")),
+        "in_amt": _amt_yuan(r.get("流入资金")),
+        "out_amt": _amt_yuan(r.get("流出资金")),
+        "net": _amt_yuan(r.get("净额")),
+        "amount": _amt_yuan(r.get("成交额")),
+    }
+    _flow_cache[code] = (now, out)
+    return out, "sina"
+
+
 def search(q, limit=20):
     q = (q or "").strip()
     if not q:

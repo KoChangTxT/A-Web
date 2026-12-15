@@ -1,0 +1,87 @@
+\documentclass[10pt]{article}
+
+\usepackage[a4paper, left=1.9cm, right=1.9cm, top=1.2cm, bottom=1.2cm]{geometry}
+
+\usepackage{ctex}
+\usepackage{amsmath,amsfonts,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\punctstyle{kaiming}
+
+\captionsetup{font=small, labelfont=bf, skip=2pt}
+\setlength{\parskip}{1.5pt}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-1.7ex \@plus -0.3ex \@minus -0.2ex}%
+  {0.3ex \@plus 0.1ex}%
+  {\normalfont\large\bfseries}}
+\makeatother
+
+\begin{document}
+\linespread{0.96}\selectfont
+
+\begin{center}
+    {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}\\[3pt]
+    {\large \bfseries —— 阶段三：交互式 A 股行情看板、量化特征与资金流向}\\[4pt]
+    {\kaishu\small
+    实践名称\ \underline{\makebox[8em][c]{\small 行情看板构建}}\quad
+    指导教师\ \underline{\makebox[5em][c]{\small 李润楠}}\quad
+    成绩评定\ \underline{\hspace{4em}}\par
+    \vspace{1pt}
+    姓名\ \underline{\makebox[4em][c]{\small 张柯}}\quad
+    学号\ \underline{\makebox[6.8em][c]{\small 2026111784}}\quad
+    实践日期\ \underline{\makebox[6em][c]{\small 2026.12.15}}\par}
+\end{center}
+\vspace{-6pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{-12pt}
+
+\section*{\centering 一、引言}
+本阶段目标是把真实 A 股行情接入可复现的交互式看板：在后端完成基础量化特征计算，在前端以规范图表展示日线、分时与常见技术指标，并补充资金流向与大盘对比。系统不做预测建模，只把\textbf{数据—特征—图表}链路做通并部署到公网；复权口径、成交量单位、交易日对齐与涨跌停规则必须在代码中显式统一，否则指标与事件都只是噪声。
+
+\section*{\centering 二、方法}
+系统按数据层、特征层、呈现层解耦，以自然语言迭代完成，可读性优先于极限性能。
+
+\textbf{（1）数据层。}行情走 AkShare 开源接口，新浪为主、东财兜底（东财对云厂商出口 IP 间歇限流）；统一 12\,s 超时、指数退避重试与 SQLite 缓存（日线 TTL 300\,s、分时 30\,s）。三处口径修正：复权统一 \texttt{qfq}、新浪成交量由“股”折算为“手”（除以 100）、缓存命中须覆盖所需区间。
+
+\textbf{（2）特征与指标层。}向量化计算 MA(5/10/20/60)、BOLL(20,2)、RSI14（Wilder 平滑，$\alpha=1/14$）与 MACD(12,26,9)，柱 $=2\times(\mathrm{DIF}-\mathrm{DEA})$；按板块规则（主板 ST 5\%、主板 10\%、创业板/科创板 20\%、北交所 30\%）检出放量与涨跌停事件；对个股与沪深 300 计算归一化走势、日收益相关系数与 $\beta$；另接新浪资金流快照，解析当日流入、流出、净额、成交额与换手率。
+
+\textbf{（3）呈现层。}React 18 + ECharts 5，单实例三 grid（价格、成交量、MACD）共享 x 轴与十字光标，RSI 叠加右轴；内置滑块与滚轮缩放、悬浮tooltip 与代码联想；资金流以流入/流出/净额柱状图呈现，大盘对比为归一化双线图。
+
+\textbf{（4）部署。}2 vCPU / 4\,GiB 云服务器（Ubuntu 22.04），venv + systemd + nginx 8080 反向代理，不引入容器。
+
+\section*{\centering 三、实验}
+\textbf{数据。}贵州茅台（600519），2026-12-15 实测。\textbf{结果。}日 K 近 250 个交易日（2025-12-04～2026-12-15），收盘 1525.00 元，MA20 1491.02，RSI14 62.24，MACD 柱 0.74，窗口内自动检出 6 处放量/涨跌停事件；分时为当日 238 根 1 分钟线。120 日大盘对比：个股 $+27.70\%$，沪深 300 $-18.87\%$，相关系数 $-0.256$，$\beta=-0.304$。当日资金流：净流入 $+2.27$ 亿元（流入 29.47 亿、流出 27.20 亿），成交额 56.67 亿，换手率 0.29\%。图~\ref{fig:kline} 为日 K 三联图与大盘对比，图~\ref{fig:money} 为当日资金流。
+
+\begin{figure}[h]
+\centering
+\begin{tabular}{@{}c@{\hspace{0.4cm}}c@{}}
+\includegraphics[height=3.3cm]{fig/kline.png} &
+\includegraphics[height=3.3cm]{fig/compare.png}\\[1pt]
+{\footnotesize (a) 日 K 三联图（价/量/MACD）} &
+{\footnotesize (b) 与沪深 300 归一化对比}\\
+\end{tabular}
+\caption{行情看板截图（\url{http://123.56.133.42:8080}，2026-12-15 实测）}
+\label{fig:kline}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.52\textwidth]{fig/money.png}
+\caption{当日资金流：流入、流出与净额（亿元）}
+\label{fig:money}
+\end{figure}
+
+\section*{\centering 四、结论}
+数据—特征—图表链路已跑通并公网可访问，日线/分时/K 线/量能/四类指标/大盘对比/资金流均可在前端交互查看。局限：资金流为新浪当日快照、缺少历史序列，北交所 83xxxx/43xxxx 老代码缺少可用日线源，暂无实时推送与回测；下一步把行情、指标与事件特征向量化，作为条件化模型的输入通道并滚动回测。
+
+\vspace{3pt}
+{\footnotesize\noindent 代码仓库：\url{https://github.com/KoChangTxT/A-Web}\hfill 在线访问：\url{http://123.56.133.42:8080}\par}
+
+\end{document}

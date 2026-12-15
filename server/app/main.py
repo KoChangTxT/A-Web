@@ -186,6 +186,24 @@ def quote(code: str):
             "as_of": pd.Timestamp.now().strftime("%H:%M:%S")}
 
 
+@app.get("/api/moneyflow")
+def moneyflow(code: str):
+    code = code.strip()
+    if not code.isdigit() or len(code) != 6:
+        raise HTTPException(400, "code 必须是 6 位数字，如 600519")
+    try:
+        mf, src = D.moneyflow(code)
+    except Exception as e:
+        raise HTTPException(503, f"资金流源不可用: {type(e).__name__}: {e}")
+    return {
+        "meta": {"code": code, "name": mf["name"], "source": src,
+                 "as_of": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")},
+        "price": mf["price"], "pct": mf["pct"], "turnover": mf["turnover"],
+        "in_amt": mf["in_amt"], "out_amt": mf["out_amt"],
+        "net": mf["net"], "amount": mf["amount"],
+    }
+
+
 @app.get("/api/news")
 def api_news(code: str = "", q: str = "", limit: int = Query(30, ge=5, le=100)):
     """场外文本源：清洗 + 去重后的资讯列表，附「原始 N → 去重后 M」统计。"""

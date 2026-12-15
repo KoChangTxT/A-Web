@@ -1,12 +1,13 @@
-# A 股行情可视化系统（课程大作业 · 阶段一 + 阶段二）
+# A 股行情可视化系统（课程大作业 · 阶段一 / 二 / 三）
 
-输入股票代码 → 取真实 A 股行情 → 前端渲染 K 线 / 成交量 / 技术指标；阶段二接入真实场外资讯源，完成清洗、去重与前端展示。前后端分离，公网可访问。
+输入股票代码 → 取真实 A 股行情 → 前端渲染 K 线 / 成交量 / 技术指标 / 资金流向；阶段二接入真实场外资讯源，完成清洗、去重与前端展示。前后端分离，公网可访问。
 
 - 代码仓库：<https://github.com/KoChangTxT/A-Web>
 - 线上地址：<http://123.56.133.42:8080>
-- 深链接：`?code=600519&tab=kline`、`?code=600519&tab=minute`、`?code=600519&tab=compare`、`?code=600519&tab=news`
+- 深链接：`?code=600519&tab=kline`、`?code=600519&tab=minute`、`?code=600519&tab=compare`、`?code=600519&tab=money`、`?code=600519&tab=news`
 - 阶段一报告：[`report/main.pdf`](report/main.pdf)（LaTeX 源码 [`report/main.tex`](report/main.tex)）
 - 阶段二报告：[`report2/main.pdf`](report2/main.pdf)（LaTeX 源码 [`report2/main.tex`](report2/main.tex)）
+- 阶段三报告：[`report3/main.pdf`](report3/main.pdf)（LaTeX 源码 [`report3/main.tex`](report3/main.tex)）
 
 ## 功能
 
@@ -16,6 +17,7 @@
 | 日 K | K 线 + MA5/10/20/60 + BOLL(20,2)，成交量柱（涨红跌绿）+ 量能 MA5，MACD 柱与 DIF/DEA，RSI14 可选叠加右轴；单实例三 grid 共享 x 轴与十字光标，dataZoom 可缩放 |
 | 分时 | 当日 1 分钟价格 + 逐分钟成交量，可选 5/15/30/60 分钟 |
 | 大盘对比 | 个股与指数（默认 sh000300）归一化到起点 100 的双线 + 区间收益、相关系数、beta |
+| 资金流向 | 新浪当日资金流快照：流入 / 流出 / 净额 / 成交额 / 换手率，前端以流入、流出、净额柱状图呈现，内存缓存 300 s |
 | 事件标记 | 窗口内自动标注「放量（≥2×20 日均量）」「涨停」「跌停」，散点 + 底部 chip 列表 |
 | 资讯（阶段二） | 三源聚合（东财个股新闻 / 财联社电报 / 东财全球快讯），清洗去 HTML 与噪声、两级去重（归一化哈希 + 二元组 Jaccard≥0.85），按相关性优先、时间倒序展示，附原始条数、两类重复数、去重率与落库统计 |
 | 快照卡 | 最新收盘、涨跌幅、成交量/成交额、RSI/MACD/MA20 |
@@ -33,12 +35,12 @@ Browser ──React 18 + Vite + ECharts 5──┐
 ```
 
 ```
-server/app/data.py        双源抓取、重试退避、SQLite 缓存、口径归一
+server/app/data.py        双源抓取、重试退避、SQLite 缓存、口径归一、资金流快照
 server/app/indicators.py  MA / BOLL / RSI / MACD、涨跌停阈值、事件信号
-server/app/main.py        FastAPI 八端点 + CORS
+server/app/main.py        FastAPI 端点 + CORS
 server/app/news.py        阶段二：资讯三源抓取、清洗、两级去重、相关性排序与落库
 server/deploy/            systemd unit、nginx 配置、冒烟脚本
-web/src/charts.js         ECharts option 构造器（K线/分时/对比）
+web/src/charts.js         ECharts option 构造器（K线/分时/对比/资金流）
 web/src/App.jsx           页面与交互
 report/                   一页纸 LaTeX 报告与截图
 ```
@@ -54,6 +56,7 @@ report/                   一页纸 LaTeX 报告与截图
 | GET | `/api/index?symbol=&days=` | 指数日线 |
 | GET | `/api/quote?code=` | 最新快照 |
 | GET | `/api/compare?code=&symbol=&days=` | 个股 vs 指数归一化序列与统计 |
+| GET | `/api/moneyflow?code=` | 当日资金流快照：流入 / 流出 / 净额 / 成交额 / 换手率 |
 | GET | `/api/news?code=&q=&limit=` | 场外资讯：三源聚合、清洗去重后的条目，附 raw/dup_exact/dup_near/kept/rel 统计 |
 
 `/api/kline` 返回：`meta{code,name,period,adjust,source,count,first,last,limit_pct}`、`bars[{d,o,h,l,c,v,a}]`、`ind{ma5…macd}`、`signals[{i,d,type,text}]`。
@@ -103,6 +106,7 @@ systemctl enable --now astock && systemctl reload nginx
 - 分时只取最近一个交易日；盘中最后一根 K 线为未完成数据。
 - 无实时推送、无回测；免费额度单机，未做压力测试。
 - 资讯链路暂无定时抓取调度、无情感极性；近似重复阈值 0.85 偏严，本次快照未触发近似重复。
+- 资金流为新浪当日快照，缺少历史序列；东财主力资金流接口在云服务器出口被风控，未能接入。
 
 ## 数据来源与声明
 

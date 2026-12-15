@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { echarts, klineOption, compareOption, minuteOption } from './charts.js'
+import { echarts, klineOption, compareOption, minuteOption, moneyflowOption } from './charts.js'
 
 async function api (path) {
   const r = await fetch(path)
@@ -14,7 +14,7 @@ async function api (path) {
 export default function App () {
   const qs = new URLSearchParams(window.location.search)
   const initCode = /^\d{6}$/.test(qs.get('code') || '') ? qs.get('code') : '600519'
-  const initTab = ['kline', 'minute', 'compare', 'news'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
+  const initTab = ['kline', 'minute', 'compare', 'money', 'news'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
 
   const [input, setInput] = useState(initCode)
   const [code, setCode] = useState(initCode)
@@ -24,6 +24,7 @@ export default function App () {
   const [data, setData] = useState(null)
   const [cmp, setCmp] = useState(null)
   const [min, setMin] = useState(null)
+  const [mf, setMf] = useState(null)
   const [news, setNews] = useState(null)
   const [kw, setKw] = useState('')
   const [qKw, setQKw] = useState('')
@@ -75,6 +76,18 @@ export default function App () {
   }, [tab, code])
 
   useEffect(() => {
+    if (tab !== 'money') return
+    let alive = true
+    setLoading(true)
+    setErr('')
+    api(`/api/moneyflow?code=${code}`)
+      .then((d) => { if (alive) setMf(d) })
+      .catch((e) => { if (alive) { setMf(null); setErr(String(e.message || e)) } })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [tab, code])
+
+  useEffect(() => {
     if (tab !== 'compare') return
     let alive = true
     setLoading(true)
@@ -103,7 +116,8 @@ export default function App () {
     if (tab === 'kline' && data) chart.current.setOption(klineOption(data, opt), true)
     if (tab === 'compare' && cmp) chart.current.setOption(compareOption(cmp), true)
     if (tab === 'minute' && min) chart.current.setOption(minuteOption(min), true)
-  }, [data, cmp, min, opt, tab])
+    if (tab === 'money' && mf) chart.current.setOption(moneyflowOption(mf), true)
+  }, [data, cmp, min, mf, opt, tab])
 
   const onInput = useCallback((v) => {
     setInput(v)
@@ -127,6 +141,7 @@ export default function App () {
   const ind = data && data.ind
   const tail = (arr) => { const v = arr && arr[arr.length - 1]; return v == null ? '-' : v }
   const fmt = (v, n = 2) => (v == null || v === '-' ? '-' : Number(v).toFixed(n))
+  const fmtYi = (v) => (v == null ? '-' : (v / 1e8).toFixed(2))
 
   const pctCls = quote && quote.pct != null ? (quote.pct >= 0 ? 'up' : 'down') : ''
 
@@ -190,7 +205,7 @@ export default function App () {
 
       <div className='toolbar'>
         <div className='tabs'>
-          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比'], ['news', '资讯']].map(([k, label]) => (
+          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比'], ['money', '资金'], ['news', '资讯']].map(([k, label]) => (
             <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{label}</button>
           ))}
         </div>
@@ -227,6 +242,16 @@ export default function App () {
           <span className='chip'>沪深300 {cmp.meta.index_ret}%</span>
           <span className='chip'>相关系数 {cmp.meta.corr}</span>
           <span className='chip'>Beta {cmp.meta.beta}</span>
+        </div>
+      )}
+
+      {tab === 'money' && mf && (
+        <div className='sig-list'>
+          <span className={'chip ' + (mf.net != null && mf.net >= 0 ? 'lu' : 'ld')}>净额 {fmtYi(mf.net)} 亿</span>
+          <span className='chip'>流入 {fmtYi(mf.in_amt)} 亿</span>
+          <span className='chip'>流出 {fmtYi(mf.out_amt)} 亿</span>
+          <span className='chip'>成交额 {fmtYi(mf.amount)} 亿</span>
+          <span className='chip'>换手率 {fmt(mf.turnover)}%</span>
         </div>
       )}
 

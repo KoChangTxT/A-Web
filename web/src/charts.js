@@ -336,6 +336,60 @@ export function minuteOption(d) {
   }
 }
 
+export function moneyflowOption(d) {
+  const yi = (v) => (v == null ? null : +(v / 1e8).toFixed(2))
+  const cats = ['流入资金', '流出资金', '净额']
+  const vals = [yi(d.in_amt), yi(d.out_amt), yi(d.net)]
+  const netColor = d.net == null || d.net >= 0 ? UP : DOWN
+  const colors = [UP, DOWN, netColor]
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    textStyle: { color: MUTED, fontSize: 12 },
+    title: {
+      text: `${d.meta.name} 当日资金流（亿元）`,
+      subtext: `数据源 ${d.meta.source} · ${d.meta.as_of}`,
+      left: 8, top: 0,
+      textStyle: { color: '#e7ecf3', fontSize: 15, fontWeight: 600 },
+      subtextStyle: { color: MUTED, fontSize: 11 },
+    },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: TIP_BG,
+      borderColor: TIP_LINE,
+      textStyle: { color: '#e7ecf3', fontSize: 12 },
+      valueFormatter: (v) => (v == null ? '-' : `${v} 亿`),
+    },
+    grid: { left: 66, right: 32, top: 56, bottom: 40 },
+    xAxis: {
+      type: 'category',
+      data: cats,
+      axisLabel: { color: MUTED, fontSize: 11 },
+      axisLine: { lineStyle: { color: GRID } },
+      axisTick: { show: false },
+    },
+    yAxis: {
+      type: 'value', scale: true,
+      axisLabel: { color: MUTED, fontSize: 11 },
+      splitLine: { lineStyle: { color: GRID } },
+    },
+    series: [{
+      name: '资金流',
+      type: 'bar',
+      barWidth: '38%',
+      data: vals.map((v, i) => ({
+        value: v,
+        itemStyle: { color: colors[i], borderRadius: [4, 4, 0, 0] },
+      })),
+      label: {
+        show: true, position: 'top', color: MUTED, fontSize: 11,
+        formatter: (p) => (p.value == null ? '-' : p.value),
+      },
+    }],
+  }
+}
+
 export { echarts }
 
 
