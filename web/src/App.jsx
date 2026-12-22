@@ -13,7 +13,7 @@ async function api (path) {
 
 export default function App () {
   const qs = new URLSearchParams(window.location.search)
-  const initCode = /^\d{6}$/.test(qs.get('code') || '') ? qs.get('code') : '600519'
+  const initCode = /^\d{6}$/.test(qs.get('code') || '') ? qs.get('code') : '600809'
   const initTab = ['kline', 'minute', 'compare', 'money', 'news', 'judge'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
 
   const [input, setInput] = useState(initCode)
@@ -118,7 +118,9 @@ export default function App () {
     let alive = true
     setLoading(true)
     setErr('')
-    api(`/api/analysis?code=${code}&days=120`)
+    const load1 = () => api(`/api/analysis?code=${code}&days=120`)
+    load1()
+      .catch(() => new Promise((res) => setTimeout(res, 4000)).then(load1))
       .then((d) => { if (alive) setAn(d) })
       .catch((e) => { if (alive) { setAn(null); setErr(String(e.message || e)) } })
       .finally(() => { if (alive) setLoading(false) })
@@ -155,7 +157,7 @@ export default function App () {
 
   const submit = (c) => {
     const t = (c || input).trim()
-    if (!/^\d{6}$/.test(t)) { setErr('请输入 6 位股票代码，例如 600519'); return }
+    if (!/^\d{6}$/.test(t)) { setErr('请输入 6 位股票代码，例如 600809'); return }
     setSug([])
     setInput(t)
     if (t === code) { setDays((x) => x) } else setCode(t)
@@ -416,7 +418,10 @@ export default function App () {
             生成于 {an.meta.as_of}
           </div>
         </div>
-      )}      {tab === 'judge' && !an && !loading && (
+      )}      {tab === 'judge' && !an && loading && (
+        <div className='sig-list'><span className='chip'>研判生成中（首次约 60--90 秒）...</span></div>
+      )}
+      {tab === 'judge' && !an && !loading && (
         <div className='sig-list'><span className='chip'>研判生成失败，请稍后重试</span></div>
       )}
 

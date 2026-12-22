@@ -4,12 +4,12 @@
 
 - 代码仓库：<https://github.com/KoChangTxT/A-Web>
 - 线上地址：<http://123.56.133.42:8080>
-- 深链接：`?code=600519&tab=kline`、`?code=600519&tab=minute`、`?code=600519&tab=compare`、`?code=600519&tab=money`、`?code=600519&tab=news`、`?code=600519&tab=judge`
+- 深链接：`?code=600809&tab=kline`、`?code=600809&tab=minute`、`?code=600809&tab=compare`、`?code=600809&tab=money`、`?code=600809&tab=news`、`?code=600809&tab=judge`（默认标的山西汾酒 600809，在 KiT 词表内，研判页路径由 KiT-284M 真跑生成；茅台 600519 可手动切换，路径回落 bootstrap）
 - 阶段一报告：[`report/main.pdf`](report/main.pdf)（LaTeX 源码 [`report/main.tex`](report/main.tex)）
 - 阶段二报告：[`report2/main.pdf`](report2/main.pdf)（LaTeX 源码 [`report2/main.tex`](report2/main.tex)）
 - 阶段三报告：[`report3/main.pdf`](report3/main.pdf)（LaTeX 源码 [`report3/main.tex`](report3/main.tex)）
 - 阶段四报告：[`report4/main.pdf`](report4/main.pdf)（LaTeX 源码 [`report4/main.tex`](report4/main.tex)）
-- 阶段四交付件（系统自动生成的场内外综合分析）：[`阶段4_场内外综合分析_贵州茅台600519.pdf`](阶段4_场内外综合分析_贵州茅台600519.pdf)（源码 [`report4/detail.tex`](report4/detail.tex)）
+- 阶段四交付件（系统自动生成的场内外综合分析）：[`阶段4_场内外综合分析_山西汾酒600809_KiT.pdf`](阶段4_场内外综合分析_山西汾酒600809_KiT.pdf)（主案例，路径引擎 KiT-284M，源码 [`report4/detail_kit.tex`](report4/detail_kit.tex)）；对照件 [`阶段4_场内外综合分析_贵州茅台600519.pdf`](阶段4_场内外综合分析_贵州茅台600519.pdf)（bootstrap 路径，源码 [`report4/detail.tex`](report4/detail.tex)）
 
 ## 功能
 
@@ -112,7 +112,7 @@ systemctl enable --now astock && systemctl reload nginx
 - 分时只取最近一个交易日；盘中最后一根 K 线为未完成数据。
 - 无实时推送、无回测；免费额度单机，未做压力测试。
 - 资讯链路暂无定时抓取调度；近似重复阈值 0.85 偏严，本次快照未触发近似重复。
-- 阶段四：KiT-284M 已用官方开源权重在本机（RTX 3070 Ti、BF16、Euler 32 步、K=128）真跑，推理结果按 (代码, 锚点日) 缓存到 `server/data/kit_cache/<代码>.json`，线上 2 vCPU / 1 GB 云主机只读缓存、不装 torch（见 `kit/live_kit.py`、`server/app/kitbridge.py`）。但该 checkpoint 的 instrument 词表只含 3914 只 A 股，**贵州茅台 600519 不在其中**，无法做条件生成，故其五量仍由近 60 日对数收益 bootstrap（N=200）给出，界面上以角标标明当前标的走的是哪条路。资讯源只提供最近数百条，日频回测的新闻覆盖仅约 1.5%，融合增益被严重低估；单票约 263 个交易日，AUC 差异未做显著性检验。
+- 阶段四：默认主案例山西汾酒 600809 在 KiT 词表内，研判页路径即由 KiT 真跑生成。KiT-284M 已用官方开源权重在本机（RTX 3070 Ti、BF16、Euler 32 步、K=128）真跑，推理结果按 (代码, 锚点日) 缓存到 `server/data/kit_cache/<代码>.json`，线上 2 vCPU / 1 GB 云主机只读缓存、不装 torch（见 `kit/live_kit.py`、`server/app/kitbridge.py`）。但该 checkpoint 的 instrument 词表只含 3914 只 A 股，**贵州茅台 600519 不在其中**，无法做条件生成，故其五量仍由近 60 日对数收益 bootstrap（N=200）给出，界面上以角标标明当前标的走的是哪条路。资讯源只提供最近数百条，日频回测的新闻覆盖仅约 1.5%，融合增益被严重低估；单票约 263 个交易日，AUC 差异未做显著性检验。
 - KiT 与 bootstrap 的对照（`kit/kitdata/eval_compare.py`，山西汾酒 600809、13 个锚点、同一 20 日窗口、K=64）：路径中位数 MAE 0.063 vs 0.078，方向命中 69.2% vs 61.5%，90% 区间覆盖率 84.6% vs 76.9%，平均区间宽度 0.236 vs 0.259 — 真条件生成三项全胜；结果表 `kit/kitdata/kit_vs_bootstrap_600809.csv`。
 - 资金流为新浪当日快照，缺少历史序列；东财主力资金流接口在云服务器出口被风控，未能接入。
 
