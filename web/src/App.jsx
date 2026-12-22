@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { echarts, klineOption, compareOption, minuteOption, moneyflowOption } from './charts.js'
+import { echarts, klineOption, compareOption, minuteOption, moneyflowOption, judgeOption } from './charts.js'
 
 async function api (path) {
   const r = await fetch(path)
@@ -14,7 +14,7 @@ async function api (path) {
 export default function App () {
   const qs = new URLSearchParams(window.location.search)
   const initCode = /^\d{6}$/.test(qs.get('code') || '') ? qs.get('code') : '600519'
-  const initTab = ['kline', 'minute', 'compare', 'money', 'news'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
+  const initTab = ['kline', 'minute', 'compare', 'money', 'news', 'judge'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
 
   const [input, setInput] = useState(initCode)
   const [code, setCode] = useState(initCode)
@@ -25,6 +25,7 @@ export default function App () {
   const [cmp, setCmp] = useState(null)
   const [min, setMin] = useState(null)
   const [mf, setMf] = useState(null)
+  const [an, setAn] = useState(null)
   const [news, setNews] = useState(null)
   const [kw, setKw] = useState('')
   const [qKw, setQKw] = useState('')
@@ -112,12 +113,25 @@ export default function App () {
   }, [tab, code, qKw])
 
   useEffect(() => {
+    if (tab !== 'judge') return
+    let alive = true
+    setLoading(true)
+    setErr('')
+    api(`/api/analysis?code=${code}&days=120`)
+      .then((d) => { if (alive) setAn(d) })
+      .catch((e) => { if (alive) { setAn(null); setErr(String(e.message || e)) } })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [tab, code])
+
+  useEffect(() => {
     if (!chart.current) return
     if (tab === 'kline' && data) chart.current.setOption(klineOption(data, opt), true)
     if (tab === 'compare' && cmp) chart.current.setOption(compareOption(cmp), true)
     if (tab === 'minute' && min) chart.current.setOption(minuteOption(min), true)
     if (tab === 'money' && mf) chart.current.setOption(moneyflowOption(mf), true)
-  }, [data, cmp, min, mf, opt, tab])
+    if (tab === 'judge' && an) chart.current.setOption(judgeOption(an), true)
+  }, [data, cmp, min, mf, an, opt, tab])
 
   const onInput = useCallback((v) => {
     setInput(v)
@@ -152,7 +166,7 @@ export default function App () {
           <div className='mark'>A</div>
           <div>
             <h1>A 股行情分析</h1>
-            <span>K 线 · 量能 · 技术指标</span>
+            <span>K 线 · 资讯 · 场内外融合研判</span>
           </div>
         </div>
         <div className='searchbox'>
@@ -205,7 +219,7 @@ export default function App () {
 
       <div className='toolbar'>
         <div className='tabs'>
-          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比'], ['money', '资金'], ['news', '资讯']].map(([k, label]) => (
+          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比'], ['money', '资金'], ['news', '资讯'], ['judge', '研判']].map(([k, label]) => (
             <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{label}</button>
           ))}
         </div>
@@ -220,7 +234,7 @@ export default function App () {
         <button className={'toggle' + (opt.rsi ? ' on' : '')} onClick={() => setOpt({ ...opt, rsi: !opt.rsi })}>RSI</button>
       </div>
 
-      <div className={'chart-wrap' + (tab === 'compare' ? ' compact' : '')} style={tab === 'news' ? { display: 'none' } : undefined}>
+      <div className={'chart-wrap' + (tab === 'compare' || tab === 'judge' ? ' compact' : '')} style={tab === 'news' ? { display: 'none' } : undefined}>
         <div ref={holder} style={{ width: '100%', height: '100%' }} />
         {loading && <div className='spin'>数据加载中…</div>}
       </div>
@@ -253,6 +267,75 @@ export default function App () {
           <span className='chip'>成交额 {fmtYi(mf.amount)} 亿</span>
           <span className='chip'>换手率 {fmt(mf.turnover)}%</span>
         </div>
+      )}
+
+      {tab === 'judge' && an && (
+        <div className='judge'>
+          <div className='score-row'>
+            {[
+              ['情绪指数', an.sentiment.index, `近10日 ${an.sentiment.pos} 利好 / ${an.sentiment.neg} 利空 · ${an.sentiment.n} 条`],
+              ['技术分', an.fuse.tech, `RSI ${an.technical.rsi} · MACD ${an.technical.macd}`],
+              ['资金分', an.fuse.flow, `主动净买 ${fmtYi(an.flow.net)} 亿 · 占比 ${an.flow.ratio}%`],
+            ].map(([k, v, sub]) => (
+              <div className='score-card' key={k}>
+                <div className='score-k'>{k}</div>
+                <div className={'score-v ' + (v >= 0 ? 'up' : 'down')}>{Number(v).toFixed(1)}</div>
+                <div className='score-sub'>{sub}</div>
+              </div>
+            ))}
+            <div className='score-card main'>
+              <div className='score-k'>合成分 · 0.45 文本 / 0.35 技术 / 0.20 资金</div>
+              <div className={'score-v ' + (an.fuse.total >= 0 ? 'up' : 'down')}>{an.fuse.total}</div>
+              <div className='score-sub'>倾向 <b className={an.fuse.tilt === '偏多' ? 'up' : an.fuse.tilt === '偏空' ? 'down' : ''}>{an.fuse.tilt}</b></div>
+            </div>
+          </div>
+
+          <div className='judge-two'>
+            <div className='debate bull'>
+              <div className='debate-h'>多头分析师</div>
+              {an.debate.bull.map((t, i) => <div className='debate-li' key={i}>＋ {t}</div>)}
+            </div>
+            <div className='debate bear'>
+              <div className='debate-h'>空头分析师</div>
+              {an.debate.bear.map((t, i) => <div className='debate-li' key={i}>－ {t}</div>)}
+            </div>
+          </div>
+          {an.debate.verdict && <div className='verdict'>裁决 · {an.debate.verdict}</div>}
+
+          <div className='block-h'>事件 → 股价异动（时间对齐）</div>
+          <table className='ev-table'>
+            <thead>
+              <tr><th>交易日</th><th>事件</th><th>标签</th><th>强度</th><th>当日%</th><th>次日%</th><th>量比</th></tr>
+            </thead>
+            <tbody>
+              {an.events.map((e, i) => (
+                <tr key={i}>
+                  <td className='dim'>{e.d}</td>
+                  <td className='ev-title'>{e.url ? <a href={e.url} target='_blank' rel='noreferrer'>{e.title}</a> : e.title}</td>
+                  <td className='dim'>{(e.events || []).join('/')}</td>
+                  <td className={e.score >= 0 ? 'up' : 'down'}>{e.score}</td>
+                  <td className={e.pct == null ? 'dim' : e.pct >= 0 ? 'up' : 'down'}>{e.pct == null ? '-' : e.pct}</td>
+                  <td className={e.next_pct == null ? 'dim' : e.next_pct >= 0 ? 'up' : 'down'}>{e.next_pct == null ? '-' : e.next_pct}</td>
+                  <td className='dim'>{e.vol_ratio == null ? '-' : e.vol_ratio}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className='block-h'>场内外综合分析（LLM 自动生成）</div>
+          <div className='report'>
+            {an.report.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+          </div>
+          <div className='judge-meta'>
+            模型 <b>{an.meta.llm_model}</b> · LLM 调用 <b>{an.meta.llm_calls}</b> 次 ·
+            打分 <b>{an.meta.scored}</b> 条（缓存命中 {an.meta.llm_cached}）·
+            资讯原始 {an.meta.news_raw} → 去重 {an.meta.news_kept} 条 ·
+            生成于 {an.meta.as_of}
+          </div>
+        </div>
+      )}
+      {tab === 'judge' && !an && !loading && (
+        <div className='sig-list'><span className='chip'>研判生成失败，请稍后重试</span></div>
       )}
 
       {tab === 'news' && news && (

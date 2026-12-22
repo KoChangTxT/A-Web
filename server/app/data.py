@@ -289,13 +289,51 @@ def _store_names(df):
         pass
 
 
+def _needs_fix(nm, code):
+    """快照源常带除权前缀或截断（如 XD贵州茅），需要全量简称表兜底。"""
+    return (not nm) or nm == code or nm[:2] in ("XD", "XR", "DR") or len(nm) <= 3
+
+
+def _full_names(ttl=86400):
+    """东财/交易所全量简称表，落库并每天刷一次，用于修正前缀与截断。"""
+    k = "fullnames_ts"
+    ts = _meta_get(k)
+    if ts and time.time() - float(ts) < ttl:
+        return
+    df = retry(lambda: ak.stock_info_a_code_name(), 1)
+    rows = [(str(r.code).zfill(6), str(r.name)) for r in df.itertuples()]
+    if not rows:
+        return
+    with _lock:
+        c = _conn()
+        c.executemany(
+            "INSERT INTO names(code,name) VALUES(?,?) ON CONFLICT(code) DO UPDATE SET name=excluded.name",
+            rows,
+        )
+        c.commit()
+        c.close()
+    _meta_set(k, str(time.time()))
+
+
 def name_of(code):
     with _lock:
         c = _conn()
         r = c.execute("SELECT name FROM names WHERE code=?", (code,)).fetchone()
         c.close()
-    if r:
-        return r[0]
+    nm = r[0] if r else ""
+    if _needs_fix(nm, code):
+        try:
+            _full_names()
+        except Exception:
+            pass
+        with _lock:
+            c = _conn()
+            r2 = c.execute("SELECT name FROM names WHERE code=?", (code,)).fetchone()
+            c.close()
+        if r2 and not _needs_fix(r2[0], code):
+            return r2[0]
+    if nm and not _needs_fix(nm, code):
+        return nm
     try:
         df, _ = spot()
         r = df[df["code"] == code]

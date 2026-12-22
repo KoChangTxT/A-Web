@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import data as D
 from . import indicators as I
 from . import news as N
+from . import analysis as A
 
 app = FastAPI(title="A股行情分析 API", version="1.0.0")
 app.add_middleware(
@@ -202,6 +203,18 @@ def moneyflow(code: str):
         "in_amt": mf["in_amt"], "out_amt": mf["out_amt"],
         "net": mf["net"], "amount": mf["amount"],
     }
+
+
+@app.get("/api/analysis")
+def analysis(code: str = "600519", days: int = Query(120, ge=30, le=250)):
+    """阶段四：场外文本量化 × 场内盘面 的时间对齐融合研判。"""
+    code = code.strip()
+    if not code.isdigit() or len(code) != 6:
+        raise HTTPException(400, "code 必须是 6 位数字，如 600519")
+    try:
+        return A.compose(code, days=days)
+    except Exception as e:
+        raise HTTPException(503, f"研判链路不可用: {type(e).__name__}: {e}")
 
 
 @app.get("/api/news")

@@ -1,0 +1,142 @@
+\documentclass[10pt]{article}
+
+\usepackage[a4paper, left=2.0cm, right=2.0cm, top=1.6cm, bottom=1.5cm]{geometry}
+
+\usepackage{ctex}
+\usepackage{amsmath,amsfonts,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\punctstyle{kaiming}
+
+\captionsetup{font=small, labelfont=bf, skip=2pt}
+\setlength{\parskip}{2pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-1.6ex \@plus -0.3ex \@minus -0.2ex}%
+  {0.4ex \@plus 0.1ex}%
+  {\normalfont\large\bfseries}}
+\makeatother
+
+\begin{document}
+\linespread{1.02}\selectfont
+
+\begin{center}
+    {\LARGE \bfseries 场内外综合分析报告}\\[4pt]
+    {\large \bfseries 贵州茅台（600519）· 2026-12-22 自动生成}\\[5pt]
+    {\small\kaishu 系统：A 股行情分析 Web（阶段四研判模块）\quad 模型：\texttt{deepseek-chat}\\[1pt]
+    数据窗口：近 120 个交易日\quad 生成时间：2026-12-22 18:24:59\par}
+\end{center}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{-10pt}
+
+\section*{一、系统判定总览}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+维度 & 数值 & 构成 / 口径 \\
+\midrule
+情绪指数 $S$ & \textbf{25.4} & 日频加权情感分 5 日 EMA + 多空条数符号项；近 10 日 6 利好 / 2 利空 \\
+技术分 $T$ & 8.6 & RSI14 64.86、MACD 柱 $-2.71$、MA20/MA60 多头、5 日 $+2.06\%$ 等分 \\
+资金分 $M$ & 98.9 & 盘口主动净买 17.66 亿 / 成交额 56.85 亿 $=31.06\%$，$100\tanh(r/12)$ \\
+合成分 $F$ & \textbf{34.2} & $0.45S+0.35T+0.20M$，阈值 $\pm20$ \\
+倾向 & \textbf{偏多} & $F>20$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{二、系统自动生成的场内外综合分析}
+
+\begin{quote}
+\small
+盘面与量能方面，贵州茅台最新价 1530.0 元，已站上 MA20 的 1483.67 元与 MA60 的 1387.41 元，近 5 日涨 $2.06\%$、近 20 日涨 $6.6\%$，中期均线呈多头排列；RSI14 为 64.86，处于偏强但未超买区间，MACD 柱为 $-2.71$，显示短线动能略有收敛。当日量比 1.01，成交与 20 日均量基本持平，未见明显放量，价格上行更多依赖存量资金推动而非增量放量。
+
+舆情与事件方面，近 10 日新闻数 60 条，其中利好 6 条、利空 2 条，利好集中于分红：每股派 25.6 元、320 亿元中期分红于 12 月 18 日发放落地，当日股价涨 $2.02\%$；12 月 21 日“2027 年全面推进渠道转型”被标注为政策利好，但当日股价跌 $1.02\%$，显示事件对盘面的即时拉动有限。情绪指数 25.4 处于偏低水平，与偏多的技术分 8.6 形成反差，说明资讯热度尚未转化为一致乐观预期。
+
+资金与情绪方面，当日盘口主动净买额 17.66 亿元、主动净买占比 $31.06\%$，该口径为内外盘主动买盘净额占成交额，属盘口主动成交口径，非主力大单净流入，不能与资讯中“主力净流出”类表述混为一谈；资金分 98.9 显著高于技术分 8.6 与情绪指数 25.4，合成分 34.2，反映主动买盘强度突出但整体评分受情绪拖累。需注意主动净买占比逾三成而量比仅 1.01，说明买盘集中但总量未扩张，资金推动的持续性有待观察。
+
+综合判断，价格站稳双均线、近 20 日涨 $6.6\%$ 且分红落地构成基本面支撑，盘口主动净买额 17.66 亿元显示当日买盘意愿较强，但 MACD 柱为负、情绪指数仅 25.4、量比 1.01，指向短线动能与增量资金均不充分。倾向偏多，后续关注量比能否放大至 20 日均量之上，以及渠道转型政策在盘面上的实际承接情况。
+\end{quote}
+
+\section*{三、多空辩论（同一批事实的两侧证据链）}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.46\textwidth}p{0.46\textwidth}@{}}
+\toprule
+\textbf{多头分析师} & \textbf{空头分析师} \\
+\midrule
+股价 1530 站上 MA20 的 1483.67 与 MA60 的 1387.41，多头排列 &
+MACD 柱 $-2.71$ 已转负，短线动能与价格背离 \\
+主动净买 17.66 亿、占比 $31.06\%$，资金分 98.9 强势 &
+RSI14 达 64.86 逼近超买，追高性价比下降 \\
+320 亿中期分红落地，近 10 日利好 6 条多于利空 2 条 &
+量比仅 1.01，上涨未获量能配合，合成分仅 34.2 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\vspace{-2pt}
+{\small\noindent 裁决：资金与分红支撑偏多，但量能不足且 MACD 转负，宜等回踩 MA20 确认。\par}
+
+\clearpage
+
+\section*{四、事件—价格对齐表（消息先于价格反应）}
+
+{\footnotesize
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}llrlrrr@{}}
+\toprule
+归属交易日 & 事件（标题截断） & 标签 & 强度 & 当日\% & 次日\% & 量比 \\
+\midrule
+2026-12-22 & 食品饮料行业资金流出榜：贵州茅台、五粮液等净流出居前 & 其他 & $-15$ & $+1.94$ & — & 1.00 \\
+2026-12-22 & 超级品牌概念下跌 0.10\%，主力资金净流出 32 股 & 其他 & $-15$ & $+1.94$ & — & 1.00 \\
+2026-12-22 & 食品饮料行业 12 月 22 日资金流向日报 & 其他 & $0$ & $+1.94$ & — & 1.00 \\
+2026-12-22 & 超级品牌概念上涨 0.18\%，6 股主力净流入超 3000 万 & 其他 & $0$ & $+1.94$ & — & 1.00 \\
+2026-12-21 & 贵州茅台：2027 年全面推进渠道转型 & 政策利好 & $20$ & $-1.02$ & $+1.94$ & 0.75 \\
+2026-12-18 & 每股派 25.6 元！贵州茅台 320 亿中期分红发放落地 & 分红 & $35$ & $+2.02$ & $-1.02$ & 0.83 \\
+2026-12-18 & 贵州茅台拟今日发放 320 亿元现金红利 & 分红 & $35$ & $+2.02$ & $-1.02$ & 0.83 \\
+2026-12-18 & 10 派 256 元！A 股“股王”，明日发放 320 亿现金红利 & 分红 & $35$ & $+2.02$ & $-1.02$ & 0.83 \\
+2026-12-14 & 10 派 256 元！600519，分红 320 亿元，下周四登记 & 分红 & $35$ & $-0.14$ & $-0.96$ & 0.66 \\
+2026-12-14 & 红利质量指数新晋成分股：贵州茅台中期权益分派公告 & 分红 & $30$ & $-0.14$ & $-0.96$ & 0.66 \\
+\bottomrule
+\end{tabularx}
+\\[2pt]
+{\scriptsize 当日收盘后的资讯归入最近交易日，故次日\% 留空；强度为 LLM 打分的 $[-100,100]$ 影响强度。}
+\end{center}
+}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\textwidth]{fig/align.png}
+\caption{前端“研判”页：场内外时间对齐（左轴价格、右轴日频情绪分、圆点为事件日）与四项评分}
+\end{figure}
+
+\section*{五、融合逻辑（可复现）}
+
+\textbf{(1) 文本量化。}15 条/批调用 \texttt{deepseek-chat}（JSON 模式），输出 $\langle\mathrm{pol},\mathrm{score},\mathrm{events}\rangle$；事件限定 17 类词表；结果以 \texttt{site|title} 落 SQLite 缓存，重复运行零调用。
+
+\textbf{(2) 时间对齐。}15:00 为界：收盘前归当日，收盘后/非交易日顺延到下一交易日，与“消息先于价格”的因果顺序一致；越过窗口末端则归入最近交易日并置空次日收益。
+
+\textbf{(3) 情绪指数。}
+\[
+S_t=\mathrm{clip}_{[-100,100]}\Big(\mathrm{EMA}_{5}(\bar{s}_t)+8\,\mathrm{sgn}(n^{+}-n^{-})\min\!\big(1,|n^{+}-n^{-}|/5\big)\Big)
+\]
+其中 $\bar{s}_t$ 为当日加权平均情感分（个股相关 1.0、大盘弱相关 0.3），无新闻日沿用前值。
+
+\textbf{(4) 融合与生成。}$F=0.45S+0.35T+0.20M$；$M=100\tanh(r/12)$，$r$ 为盘口主动净买占比。$F>20$ 判偏多、$F<-20$ 判偏空；随后以同一批结构化事实生成 4 段正文与多空辩论。
+
+\vspace{3pt}
+{\footnotesize\noindent 在线访问：\url{http://123.56.133.42:8080/?code=600519&tab=judge}\hfill 仓库：\url{https://github.com/KoChangTxT/A-Web}\par}
+
+\end{document}

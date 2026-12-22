@@ -211,17 +211,20 @@ def fetch(code="", q="", limit=30, ttl=600):
         ql = q.lower()
         kept = [i for i in kept if ql in (i["title"] + i["content"]).lower()]
 
-    # 相关性：个股源命中，或正文出现股票名称 → rel=1
+    # 相关性：个股源命中，或正文出现股票名称/简称（去地域前缀，如"贵州茅台"→"茅台"）→ rel=1
     kw = ""
+    alias = ""
     if code:
         try:
             nm = D.name_of(code)
             kw = "" if nm == code else nm
+            alias = kw[2:] if len(kw) >= 4 else ""
         except Exception:
             kw = ""
     for i in kept:
-        i["rel"] = 1 if (i["src"] == "eastmoney-news"
-                         or (kw and (kw in i["title"] or kw in i["content"]))) else 0
+        txt = i["title"] + i["content"]
+        hit = (kw and kw in txt) or (alias and alias in txt)
+        i["rel"] = 1 if (i["src"] == "eastmoney-news" or hit) else 0
 
     kept.sort(key=lambda i: i["pub"], reverse=True)  # 先按时间倒序
     kept.sort(key=lambda i: -i["rel"])               # 再稳定排序：相关优先

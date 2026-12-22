@@ -1,0 +1,94 @@
+\documentclass[10pt]{article}
+
+\usepackage[a4paper, left=1.9cm, right=1.9cm, top=0.9cm, bottom=0.7cm]{geometry}
+
+\usepackage{ctex}
+\usepackage{amsmath,amsfonts,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\punctstyle{kaiming}
+
+\captionsetup{font=small, labelfont=bf, skip=2pt}
+\setlength{\parskip}{1pt}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-1.7ex \@plus -0.3ex \@minus -0.2ex}%
+  {0.3ex \@plus 0.1ex}%
+  {\normalfont\large\bfseries}}
+\makeatother
+
+\begin{document}
+\linespread{0.94}\selectfont
+
+\begin{center}
+    {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}\\[3pt]
+    {\large \bfseries —— 阶段四：场外文本情报与盘面数据的时间对齐与融合研判}\\[4pt]
+    {\kaishu\small
+    实践名称\ \underline{\makebox[8em][c]{\small 多模态融合研判}}\quad
+    指导教师\ \underline{\makebox[5em][c]{\small 李润楠}}\quad
+    成绩评定\ \underline{\hspace{4em}}\par
+    \vspace{1pt}
+    姓名\ \underline{\makebox[4em][c]{\small 张柯}}\quad
+    学号\ \underline{\makebox[6.8em][c]{\small 2026111784}}\quad
+    实践日期\ \underline{\makebox[6em][c]{\small 2026.12.22}}\par}
+\end{center}
+\vspace{-6pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{-12pt}
+
+\section*{\centering 一、引言}
+阶段二的“场外文本情报”与阶段三的“盘面数据”此前是两条互不相交的支路：资讯页只做抓取与去重，K 线页只做价量与指标。本阶段的核心难点是把两者在\textbf{时间维度}上对齐，再用 NLP/LLM 把新闻量化为可计算的信号，与同期场内指标融合成可读的个股研判。真正决定成败的是两点：资讯究竟该归到哪一个交易日，以及文本信号与盘面信号冲突时如何给权重。系统最终输出一份由程序自动生成的完整场内外综合分析（图~\ref{fig:align}）。
+
+\section*{\centering 二、方法}
+\textbf{（1）文本量化。}对每条资讯，用 DeepSeek \texttt{deepseek-chat} 以 15 条/批、JSON 模式统一抽取三元组 $\langle \mathrm{pol},\,\mathrm{score},\,\mathrm{events}\rangle$：$\mathrm{pol}\in\{-1,0,1\}$ 为利空/中性/利好，$\mathrm{score}\in[-100,100]$ 为影响强度，events 从 17 类事件词表（业绩增长、分红、减持、监管处罚、政策利好等）中取 $0\sim 2$ 个。结果以 \texttt{site|title} 落库缓存，重跑零调用；单次上限 60 条，个股相关条目优先入列。
+
+\textbf{（2）时间对齐。}以 15:00 为界：收盘前发布的资讯归属当日，收盘后或非交易日的资讯顺延到下一交易日，与“消息先于价格反应”的因果顺序一致；若顺延后已越过窗口末端（当日收盘后的最新资讯），则归入最近一个交易日并将其次日收益置空，避免这部分资讯被整批丢弃——该修正在实测中把可用事件数从 8 条恢复到 24 条。
+
+\textbf{（3）日频情绪指数。}按归属日聚合加权情感分（个股相关权重 1.0、大盘弱相关权重 0.3），做 5 日指数加权（$\mathrm{span}=5$）并在无新闻日沿用前值，再叠加近 10 日多空条数差的符号项：
+\[
+S_t=\mathrm{clip}_{[-100,100]}\Big(\mathrm{EMA}_5(\bar{s}_t)+8\,\mathrm{sgn}(n^{+}-n^{-})\min\!\big(1,\tfrac{|n^{+}-n^{-}|}{5}\big)\Big).
+\]
+
+\textbf{（4）融合研判。}文本、技术、资金三分归一后加权：$F=0.45S+0.35T+0.20M$，$|F|>20$ 判偏多/偏空。技术分由 RSI 偏移、MACD 符号、均线排列与 5 日动量等分构造；资金分取盘口主动净买额占成交额比 $r$，用 $M=100\tanh(r/12)$ 压缩，避免个别日极端值把合成分打满。最后以同一批结构化事实调用大模型生成 4 段综合分析（盘面量能、舆情事件、资金情绪、综合判断），并并行生成多空辩论（各 3 条论据 + 一句裁决）。
+
+\textbf{（5）呈现。}新增“研判”页签：双轴时间对齐图（左轴收盘价、右轴日频情绪分、圆点为事件日）、四项评分卡、多空辩论、事件—异动表与自动生成的研判正文。
+
+\section*{\centering 三、实验}
+\textbf{设置。}贵州茅台（600519），近 120 个交易日，2026-12-22 实测。三源资讯原始 230 条、去重后 223 条，其中 60 条完成量化（55 条命中缓存、5 条新调用），全流程 6 次大模型调用、24\,s 完成；缓存后重跑只需 2 次调用。\textbf{结果。}收盘 1530.00 元，MA20 1483.67、MA60 1387.41，RSI14 64.86，MACD 柱 $-2.71$，量比 1.01；文本侧近 10 日 6 利好/2 利空、情绪指数 25.4；盘口主动净买 17.66 亿元、占比 31.06\%，资金分 98.9；合成分 34.2，倾向偏多。事件表共 10 条，分红类占 6 条（每股派 25.6 元、合计 320 亿元，12-18 发放当日 $+2.02\%$）。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{fig/align.png}
+\caption{场内外时间对齐（左轴价格，右轴日频情绪分，圆点=事件日）与四项评分卡：情绪 25.4 / 技术 8.6 / 资金 98.9 / 合成 34.2（偏多），\url{http://123.56.133.42:8080}，2026-12-22 实测}
+\label{fig:align}
+\end{figure}
+
+\vspace{-4pt}
+\begin{figure}[H]
+\centering
+\begin{tabular}{@{}c@{\hspace{0.35cm}}c@{}}
+\includegraphics[height=1.35cm]{fig/score.png} &
+\includegraphics[height=1.35cm]{fig/table.png}\\[1pt]
+{\footnotesize (a) 多空辩论与裁决} & {\footnotesize (b) 事件 → 当日/次日涨跌与量比}\\
+\end{tabular}
+\caption{融合研判的两类派生输出：多空辩论与事件因果表}
+\label{fig:aux}
+\end{figure}
+
+\textbf{观察。}(i) 资金分 98.9 远高于技术分 8.6 与情绪 25.4，合成分仍落在“偏多”区间，说明加权结构对单项极值不敏感；(ii) 12-21“渠道转型”判为政策利好，当日却 $-1.02\%$、次日 $+1.94\%$，正是“消息先于价格”对齐假设所解释的滞后反应；情绪与均线同向而强度偏弱，属“热度未扩散”而非反向。
+
+\section*{\centering 四、结论}
+场内外两条支路已在时间轴上打通：任一个股代码都能自动产出评分、事件表、多空辩论与四段研判正文，重跑靠缓存把大模型调用压到 2 次。局限在于单票资讯仅数十条、日频序列稀疏，新闻源以防财经门户为主、覆盖不全，盘口主动净买与“主力大单净流入”口径不同（已显式标注）；深度学习预测因单票样本过小未做，留待面板扩展。
+
+\vspace{2pt}
+{\footnotesize\noindent 代码仓库：\url{https://github.com/KoChangTxT/A-Web}\hfill 在线访问：\url{http://123.56.133.42:8080/?code=600519&tab=judge}\par}
+
+\end{document}
+
