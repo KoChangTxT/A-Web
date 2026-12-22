@@ -1,142 +1,126 @@
-\documentclass[10pt]{article}
-
-\usepackage[a4paper, left=2.0cm, right=2.0cm, top=1.6cm, bottom=1.5cm]{geometry}
-
+\documentclass[10.5pt]{article}
+\usepackage[a4paper, left=1.9cm, right=1.9cm, top=1.5cm, bottom=1.5cm]{geometry}
 \usepackage{ctex}
-\usepackage{amsmath,amsfonts,amssymb,bm}
-\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
-\usepackage{tabularx}
+\usepackage{longtable}
 \usepackage{array}
-\usepackage{caption}
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage{hyperref}
 \hypersetup{hidelinks}
 \punctstyle{kaiming}
-
-\captionsetup{font=small, labelfont=bf, skip=2pt}
 \setlength{\parskip}{2pt}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-
-\makeatletter
-\renewcommand\section{\@startsection{section}{1}{\z@}%
-  {-1.6ex \@plus -0.3ex \@minus -0.2ex}%
-  {0.4ex \@plus 0.1ex}%
-  {\normalfont\large\bfseries}}
-\makeatother
 
 \begin{document}
-\linespread{1.02}\selectfont
+\linespread{1.05}\selectfont
 
 \begin{center}
-    {\LARGE \bfseries 场内外综合分析报告}\\[4pt]
-    {\large \bfseries 贵州茅台（600519）· 2026-12-22 自动生成}\\[5pt]
-    {\small\kaishu 系统：A 股行情分析 Web（阶段四研判模块）\quad 模型：\texttt{deepseek-chat}\\[1pt]
-    数据窗口：近 120 个交易日\quad 生成时间：2026-12-22 18:24:59\par}
+  {\Large\bfseries 场内外综合分析报告}\\[3pt]
+  {\large 贵州茅台（600519）· 锚点 2026-12-22 15:00}\\[3pt]
+  {\kaishu\small 张柯\quad 2026111784\quad 北京邮电大学《多模态机器学习》阶段四\quad 生成时间 2026-12-22 19:34:59}\\[2pt]
+  {\kaishu\small 成绩评定\ \underline{\hspace{4em}}}
 \end{center}
 \vspace{-4pt}
-\noindent\rule{\textwidth}{0.6pt}
-\vspace{-10pt}
+\noindent\rule{\textwidth}{0.5pt}
 
-\section*{一、系统判定总览}
-
-\begin{center}
-\small
-\begin{tabular}{@{}lll@{}}
+\section*{一、数据快照}
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
 \toprule
-维度 & 数值 & 构成 / 口径 \\
+收盘价 & 1530.00 元 & MA20 / MA60 & 1483.67 / 1387.41 \\
+RSI14 & 64.86 & MACD 柱 & -2.710 \\
+近 5 日 / 20 日涨跌 & 2.06\% / 6.60\% & 量比（当日/20 日均） & 1.01 \\
+盘口主动净买额 & 17.66 亿元 & 主动净买占比 & 31.06\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\footnotesize 注：主动净买为内外盘口径（主动买盘净额/成交额），与“主力大单净流入”不同，勿混用。}
+
+\section*{二、场内：200 条候选路径的五个统计量（$L=20$）}
+\begin{center}\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+$\mu_{\text{ret}}$ & $\sigma_{\text{vol}}$ & $P_{\text{up}}$ & $q_{05}$ & $q_{95}$ \\
 \midrule
-情绪指数 $S$ & \textbf{25.4} & 日频加权情感分 5 日 EMA + 多空条数符号项；近 10 日 6 利好 / 2 利空 \\
-技术分 $T$ & 8.6 & RSI14 64.86、MACD 柱 $-2.71$、MA20/MA60 多头、5 日 $+2.06\%$ 等分 \\
-资金分 $M$ & 98.9 & 盘口主动净买 17.66 亿 / 成交额 56.85 亿 $=31.06\%$，$100\tanh(r/12)$ \\
-合成分 $F$ & \textbf{34.2} & $0.45S+0.35T+0.20M$，阈值 $\pm20$ \\
-倾向 & \textbf{偏多} & $F>20$ \\
+0.0730 & 0.0134 & 0.875 & -0.032 & 0.191 \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\footnotesize 区间收益均值 0.0730、区间波动 0.0134；$q_{05}/q_{95}$ 为 5\%/95\% 分位，对应悲观与乐观看法的价格区间。}
+
+\section*{三、场外：窗口特征 $u_{\text{win}}=[S_{\text{ext}},I_{\text{ext}},D_{\text{ext}}]$}
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+$S_{\text{ext}}$（净极性） & $I_{\text{ext}}$（强度） & $D_{\text{ext}}$（分歧） & 窗口新闻数 \\
+\midrule
+0.080 & 0.342 & 0.559 & 6 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\section*{二、系统自动生成的场内外综合分析}
-
-\begin{quote}
-\small
-盘面与量能方面，贵州茅台最新价 1530.0 元，已站上 MA20 的 1483.67 元与 MA60 的 1387.41 元，近 5 日涨 $2.06\%$、近 20 日涨 $6.6\%$，中期均线呈多头排列；RSI14 为 64.86，处于偏强但未超买区间，MACD 柱为 $-2.71$，显示短线动能略有收敛。当日量比 1.01，成交与 20 日均量基本持平，未见明显放量，价格上行更多依赖存量资金推动而非增量放量。
-
-舆情与事件方面，近 10 日新闻数 60 条，其中利好 6 条、利空 2 条，利好集中于分红：每股派 25.6 元、320 亿元中期分红于 12 月 18 日发放落地，当日股价涨 $2.02\%$；12 月 21 日“2027 年全面推进渠道转型”被标注为政策利好，但当日股价跌 $1.02\%$，显示事件对盘面的即时拉动有限。情绪指数 25.4 处于偏低水平，与偏多的技术分 8.6 形成反差，说明资讯热度尚未转化为一致乐观预期。
-
-资金与情绪方面，当日盘口主动净买额 17.66 亿元、主动净买占比 $31.06\%$，该口径为内外盘主动买盘净额占成交额，属盘口主动成交口径，非主力大单净流入，不能与资讯中“主力净流出”类表述混为一谈；资金分 98.9 显著高于技术分 8.6 与情绪指数 25.4，合成分 34.2，反映主动买盘强度突出但整体评分受情绪拖累。需注意主动净买占比逾三成而量比仅 1.01，说明买盘集中但总量未扩张，资金推动的持续性有待观察。
-
-综合判断，价格站稳双均线、近 20 日涨 $6.6\%$ 且分红落地构成基本面支撑，盘口主动净买额 17.66 亿元显示当日买盘意愿较强，但 MACD 柱为负、情绪指数仅 25.4、量比 1.01，指向短线动能与增量资金均不充分。倾向偏多，后续关注量比能否放大至 20 日均量之上，以及渠道转型政策在盘面上的实际承接情况。
-\end{quote}
-
-\section*{三、多空辩论（同一批事实的两侧证据链）}
-
-\begin{center}
-\small
-\begin{tabularx}{\textwidth}{@{}p{0.46\textwidth}p{0.46\textwidth}@{}}
-\toprule
-\textbf{多头分析师} & \textbf{空头分析师} \\
-\midrule
-股价 1530 站上 MA20 的 1483.67 与 MA60 的 1387.41，多头排列 &
-MACD 柱 $-2.71$ 已转负，短线动能与价格背离 \\
-主动净买 17.66 亿、占比 $31.06\%$，资金分 98.9 强势 &
-RSI14 达 64.86 逼近超买，追高性价比下降 \\
-320 亿中期分红落地，近 10 日利好 6 条多于利空 2 条 &
-量比仅 1.01，上涨未获量能配合，合成分仅 34.2 \\
-\bottomrule
-\end{tabularx}
-\end{center}
-\vspace{-2pt}
-{\small\noindent 裁决：资金与分红支撑偏多，但量能不足且 MACD 转负，宜等回踩 MA20 确认。\par}
-
-\clearpage
-
-\section*{四、事件—价格对齐表（消息先于价格反应）}
-
-{\footnotesize
-\begin{center}
-\begin{tabularx}{\textwidth}{@{}llrlrrr@{}}
-\toprule
-归属交易日 & 事件（标题截断） & 标签 & 强度 & 当日\% & 次日\% & 量比 \\
-\midrule
-2026-12-22 & 食品饮料行业资金流出榜：贵州茅台、五粮液等净流出居前 & 其他 & $-15$ & $+1.94$ & — & 1.00 \\
-2026-12-22 & 超级品牌概念下跌 0.10\%，主力资金净流出 32 股 & 其他 & $-15$ & $+1.94$ & — & 1.00 \\
-2026-12-22 & 食品饮料行业 12 月 22 日资金流向日报 & 其他 & $0$ & $+1.94$ & — & 1.00 \\
-2026-12-22 & 超级品牌概念上涨 0.18\%，6 股主力净流入超 3000 万 & 其他 & $0$ & $+1.94$ & — & 1.00 \\
-2026-12-21 & 贵州茅台：2027 年全面推进渠道转型 & 政策利好 & $20$ & $-1.02$ & $+1.94$ & 0.75 \\
-2026-12-18 & 每股派 25.6 元！贵州茅台 320 亿中期分红发放落地 & 分红 & $35$ & $+2.02$ & $-1.02$ & 0.83 \\
-2026-12-18 & 贵州茅台拟今日发放 320 亿元现金红利 & 分红 & $35$ & $+2.02$ & $-1.02$ & 0.83 \\
-2026-12-18 & 10 派 256 元！A 股“股王”，明日发放 320 亿现金红利 & 分红 & $35$ & $+2.02$ & $-1.02$ & 0.83 \\
-2026-12-14 & 10 派 256 元！600519，分红 320 亿元，下周四登记 & 分红 & $35$ & $-0.14$ & $-0.96$ & 0.66 \\
-2026-12-14 & 红利质量指数新晋成分股：贵州茅台中期权益分派公告 & 分红 & $30$ & $-0.14$ & $-0.96$ & 0.66 \\
-\bottomrule
-\end{tabularx}
-\\[2pt]
-{\scriptsize 当日收盘后的资讯归入最近交易日，故次日\% 留空；强度为 LLM 打分的 $[-100,100]$ 影响强度。}
-\end{center}
-}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.98\textwidth]{fig/align.png}
-\caption{前端“研判”页：场内外时间对齐（左轴价格、右轴日频情绪分、圆点为事件日）与四项评分}
-\end{figure}
-
-\section*{五、融合逻辑（可复现）}
-
-\textbf{(1) 文本量化。}15 条/批调用 \texttt{deepseek-chat}（JSON 模式），输出 $\langle\mathrm{pol},\mathrm{score},\mathrm{events}\rangle$；事件限定 17 类词表；结果以 \texttt{site|title} 落 SQLite 缓存，重复运行零调用。
-
-\textbf{(2) 时间对齐。}15:00 为界：收盘前归当日，收盘后/非交易日顺延到下一交易日，与“消息先于价格”的因果顺序一致；越过窗口末端则归入最近交易日并置空次日收益。
-
-\textbf{(3) 情绪指数。}
+\section*{四、融合与一致性判定}
 \[
-S_t=\mathrm{clip}_{[-100,100]}\Big(\mathrm{EMA}_{5}(\bar{s}_t)+8\,\mathrm{sgn}(n^{+}-n^{-})\min\!\big(1,|n^{+}-n^{-}|/5\big)\Big)
+Z_{\text{in}}=1.95,\qquad Z_{\text{ext}}=0.05,\qquad g=1.00,\qquad Z=2.00
 \]
-其中 $\bar{s}_t$ 为当日加权平均情感分（个股相关 1.0、大盘弱相关 0.3），无新闻日沿用前值。
+\[
+P_{\text{fusion}}=\sigma\big(g(Z_{\text{in}}+Z_{\text{ext}})\big)=0.8811\qquad\Longrightarrow\qquad I
+\]
+象限 I：盘面与新闻都偏多；观察 q75–q95 的上涨空间，警惕利好兑现后的回落。文本贡献占 $Z$ 的 2.6\%；场内 $t$ 统计量 5.44，波动比 0.81。
 
-\textbf{(4) 融合与生成。}$F=0.45S+0.35T+0.20M$；$M=100\tanh(r/12)$，$r$ 为盘口主动净买占比。$F>20$ 判偏多、$F<-20$ 判偏空；随后以同一批结构化事实生成 4 段正文与多空辩论。
+\section*{五、事件—股价异动（仅使用锚点前资讯）}
+{\footnotesize
+\begin{longtable}{@{}p{1.55cm}p{5.6cm}p{1.5cm}rrrp{1.1cm}p{1.1cm}rrr@{}}
+\toprule
+交易日 & 事件 & 标签 & 极性 & 强度 & 半衰期 & 当日\% & 次日\% & $z_{gap}$ & $z_{body}$ & $z_{vol}$ \\
+\midrule
+\endhead
+2026-12-22 & 食品饮料行业资金流出榜：贵州茅台、五粮液等净流出资金居前 & 其他 & -0.25 & 0.25 & 2 & 1.94 & - & 0.09 & 1.54 & 0.01\\
+2026-12-22 & 超级品牌概念下跌0.10\%，主力资金净流出32股 & 其他 & -0.20 & 0.20 & 2 & 1.94 & - & 0.09 & 1.54 & 0.01\\
+2026-12-21 & 贵州茅台：2027年全面推进渠道转型 & 其他 & 0.30 & 0.35 & 10 & -1.02 & 1.94 & 0.42 & -1.20 & -1.00\\
+2026-12-18 & 每股派25.6元！贵州茅台320亿中期分红发放落地 & 分红 & 0.35 & 0.40 & 5 & 2.02 & -1.02 & 0.94 & 1.15 & -0.62\\
+2026-12-18 & 贵州茅台拟今日发放320亿元现金红利 & 分红 & 0.35 & 0.40 & 5 & 2.02 & -1.02 & 0.94 & 1.15 & -0.62\\
+2026-12-18 & 10派256元！A股“股王”，明日发放320亿元现金红利 & 分红 & 0.35 & 0.40 & 5 & 2.02 & -1.02 & 0.94 & 1.15 & -0.62\\
+2026-12-14 & 每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.… & 分红 & 0.40 & 0.45 & 8 & -0.14 & -0.96 & -0.61 & -0.17 & -1.42\\
+2026-12-14 & 10派256元！600519，分红320亿元，下周四登记！ & 分红 & 0.35 & 0.40 & 5 & -0.14 & -0.96 & -0.61 & -0.17 & -1.42\\
+\bottomrule
+\end{longtable}
+}
+{\footnotesize $z$ 为相对前 20 日均值方差的标准化值，$|z|>2$ 视为盘面异常；半衰期单位：交易日。}
 
-\vspace{3pt}
-{\footnotesize\noindent 在线访问：\url{http://123.56.133.42:8080/?code=600519&tab=judge}\hfill 仓库：\url{https://github.com/KoChangTxT/A-Web}\par}
+\section*{六、多空辩论（共享证据库，各 3 条）}
+\begin{minipage}{0.48\textwidth}
+\textbf{多头}
+\begin{itemize}\setlength{\itemsep}{1pt}
+    \item $q_{75}$=0.116，上行空间可观
+    \item $\mu_{\mathrm{ret}}$=0.073，20日趋势偏强
+    \item 近10日利好6条，分红320亿落地
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+\textbf{空头}
+\begin{itemize}\setlength{\itemsep}{1pt}
+    \item $q_{05}$=-0.032，尾部回撤需防
+    \item $\sigma_{\mathrm{vol}}$=0.0134，日波动不可忽视
+    \item 近10日利空2条，利好兑现或回落
+\end{itemize}
+\end{minipage}
+
+\vspace{2pt}
+\textbf{风控裁判}：多空权重6:4，观察$q_{75}$=0.116能否站稳及利好兑现后回落
+
+\section*{七、系统自动生成的综合分析}
+盘面路径：截至2026-12-22 15:00，贵州茅台收1530.0元，站上MA20（1483.67）与MA60（1387.41），近5日涨2.06\%、近20日涨6.6\%，RSI14为64.86，MACD柱为-2.71，显示中期趋势偏强但短线动能边际钝化。当日量比1.01、波动比0.81，量能未放大，盘口主动净买额17.66亿元、主动净买占比31.06\%（口径为盘口主动买盘净额/成交额的内外盘口径，非主力大单净流入），资金分98.9与技术分8.6形成明显反差。$\mu_{\mathrm{ret}}$(20日)为0.073、$\sigma_{\mathrm{vol}}$(日)为0.0134，$P_{\mathrm{up}}$达0.875，$q_{05}$至$q_{95}$区间为-0.032至0.191，上行分布偏厚。
+
+舆情与事件：近10日新闻8条、利好6条、利空2条，核心事件为12-18的320亿元中期分红（每股25.6元），极性0.35、强度0.4、半衰期5日，当日涨2.02\%、次日跌1.02\%，呈典型利好兑现回落；12-21“2027年全面推进渠道转型”极性0.3、强度0.35、半衰期10日，当日跌1.02\%、次日涨1.94\%。12-22两条行业资金流出类新闻极性-1、强度0.25与0.2、半衰期2日，盘面异常体现为当日涨幅1.94\%但$z_{\mathrm{gap}}$仅0.09、$z_{\mathrm{body}}$ 1.54、$z_{\mathrm{vol}}$ 0.01，即无跳空、实体偏强而量能仅约0.01个$\sigma$，属缩量上行而非放量突破。$S_{\mathrm{ext}}$ 0.08、$I_{\mathrm{ext}}$ 0.342、$D_{\mathrm{ext}}$ 0.559，外部情绪整体温和偏多但分歧度不低。
+
+融合与一致性：$P_{\mathrm{fusion}}$为0.8811，由$Z_{\mathrm{in}}$ 1.95、$Z_{\mathrm{ext}}$ 0.053与$g$ 1.0构成，融合分数34.8、t统计量5.44，内部信号贡献远大于外部信号，量能闸门未触发压制。象限判定为象限I，即盘面与新闻都偏多，解读指向观察$q_{75}$–$q_{95}$（0.116至0.191）的上涨空间并警惕利好兑现后的回落。场内外一致性偏弱的原因在于：盘口主动净买占比31.06\%与资金分98.9显示场内买盘积极，但外部$Z_{\mathrm{ext}}$仅0.053、12-22行业资金流出新闻为负极性，且分红事件次日已出现-1.02\%的兑现回落，外部叙事强度不足以匹配场内强度。
+
+综合判断：技术面站上双均线、$P_{\mathrm{up}}$ 0.875与象限I共同支持偏多基调，但MACD柱-2.71、量比1.01与$z_{\mathrm{vol}}$ 0.01表明上行动能缺乏量能确认，且分红半衰期5日已进入衰减段。若后续量能放大至显著高于20日均量并守住MA20（1483.67），则$q_{75}$–$q_{95}$区间（0.116至0.191）的上涨空间可能被逐步打开；若量能持续低迷且行业资金流出类负极性新闻延续，则更可能在高位震荡并回补利好兑现后的回落压力。
+
+\vspace{2pt}
+\noindent\rule{\textwidth}{0.4pt}
+{\footnotesize 运行信息：模型 deepseek-chat，LLM 调用 2 次，量化 8 条（缓存命中 8），资讯原始 230 → 去重 225 → 锚点前 53 → 量化 8 条，丢弃锚点后资讯 172 条。论文式一页报告见 report4/main.pdf，在线访问 \url{http://123.56.133.42:8080/?code=600519&tab=judge}\par}
 
 \end{document}

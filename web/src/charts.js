@@ -393,9 +393,15 @@ export function moneyflowOption(d) {
 /** 场内外时间对齐图：收盘价（左轴）+ 日频文本情绪分（右轴），事件日打标记。 */
 export function judgeOption(d) {
   const s = d.series || []
-  const dates = s.map((x) => x.d.slice(5))
+  const h = s.length
+  const histDates = s.map((x) => x.d.slice(5))
   const close = s.map((x) => x.c)
   const sent = s.map((x) => (x.n > 0 ? x.sent : null))
+  const lastC = h ? close[h - 1] : 1
+  const L = (d.paths && d.paths.L) || 20
+  const futDates = Array.from({ length: L }, (_, i) => '+' + (i + 1))
+  const dates = histDates.concat(futDates)
+  const pad = () => new Array(Math.max(0, h - 1)).fill(null)
   const byDate = {}
   ;(d.events || []).forEach((e) => { byDate[e.d] = e })
   const marks = s
@@ -407,13 +413,27 @@ export function judgeOption(d) {
       itemStyle: { color: m.e.pol > 0 ? UP : m.e.pol < 0 ? DOWN : MUTED },
       label: { show: false },
     }))
+  const closeLine = close.concat(new Array(L).fill(null))
+  const sentLine = sent.concat(new Array(L).fill(null))
+  const paths = (d.paths && d.paths.sample) || []
+  const pathSeries = paths.map((row, k) => ({
+    name: '_p' + k,
+    type: 'line',
+    yAxisIndex: 0,
+    data: pad().concat([lastC]).concat(row.map((g) => +(lastC * g).toFixed(2))),
+    showSymbol: false,
+    silent: true,
+    lineStyle: { color: 'rgba(122,196,255,0.30)', width: 0.9 },
+    z: 1,
+  }))
+  const pUp = d.fusion ? (d.fusion.P_fusion * 100).toFixed(1) + '%' : '-'
   return {
     backgroundColor: 'transparent',
     animation: false,
     textStyle: { color: MUTED, fontSize: 12 },
     title: {
-      text: `${d.meta.name} 场内外时间对齐（近 ${s.length} 个交易日）`,
-      subtext: `左轴 收盘价 · 右轴 日频情绪分(-100~100) · 圆点=事件日`,
+      text: `${d.meta.name} 场内外时间对齐 + ${L} 日候选路径`,
+      subtext: `左轴 收盘价（浅蓝细线=候选路径，P_fusion=${pUp}） · 右轴 日频情绪分 · 圆点=事件日`,
       left: 8, top: 0,
       textStyle: { color: '#e7ecf3', fontSize: 15, fontWeight: 600 },
       subtextStyle: { color: MUTED, fontSize: 11 },
@@ -435,9 +455,10 @@ export function judgeOption(d) {
       type: 'category',
       boundaryGap: false,
       data: dates,
-      axisLabel: { color: MUTED, fontSize: 10 },
+      axisLabel: { color: MUTED, fontSize: 10, interval: Math.max(1, Math.floor(dates.length / 14)) },
       axisLine: { lineStyle: { color: GRID } },
       axisTick: { show: false },
+      splitLine: { show: false },
     },
     yAxis: [
       {
@@ -454,17 +475,24 @@ export function judgeOption(d) {
       },
     ],
     series: [
+      ...pathSeries,
       {
-        name: '收盘价', type: 'line', yAxisIndex: 0, data: close,
-        showSymbol: false, lineStyle: { color: '#7db4ff', width: 1.6 },
-        itemStyle: { color: '#7db4ff' },
+        name: '收盘价', type: 'line', yAxisIndex: 0, data: closeLine,
+        showSymbol: false, lineStyle: { color: '#7db4ff', width: 1.8 },
+        itemStyle: { color: '#7db4ff' }, z: 3,
+        markLine: {
+          symbol: 'none', silent: true,
+          lineStyle: { color: 'rgba(231,236,243,0.35)', type: 'dashed', width: 1 },
+          data: [{ xAxis: histDates.length - 1, label: { show: false } }],
+        },
       },
       {
-        name: '情绪分', type: 'line', yAxisIndex: 1, data: sent,
+        name: '情绪分', type: 'line', yAxisIndex: 1, data: sentLine,
         showSymbol: true, symbolSize: 3, connectNulls: true,
         lineStyle: { color: '#f6c445', width: 1.2, type: 'dashed' },
         itemStyle: { color: '#f6c445' },
         areaStyle: { color: 'rgba(246,196,69,0.08)' },
+        z: 2,
         markPoint: {
           symbol: 'circle', symbolSize: 8,
           data: marks,
@@ -474,7 +502,6 @@ export function judgeOption(d) {
     ],
   }
 }
-
 export { echarts }
 
 

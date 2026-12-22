@@ -1,6 +1,6 @@
 \documentclass[10pt]{article}
 
-\usepackage[a4paper, left=1.9cm, right=1.9cm, top=0.9cm, bottom=0.7cm]{geometry}
+\usepackage[a4paper, left=1.75cm, right=1.75cm, top=0.8cm, bottom=0.6cm]{geometry}
 
 \usepackage{ctex}
 \usepackage{amsmath,amsfonts,amssymb,bm}
@@ -14,24 +14,29 @@
 \hypersetup{hidelinks}
 \punctstyle{kaiming}
 
-\captionsetup{font=small, labelfont=bf, skip=2pt}
-\setlength{\parskip}{1pt}
+\captionsetup{font=footnotesize, labelfont=bf, skip=1pt}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\abovedisplayskip}{2.5pt}
+\setlength{\belowdisplayskip}{2.5pt}
+\setlength{\abovedisplayshortskip}{1pt}
+\setlength{\belowdisplayshortskip}{1pt}
 
 \makeatletter
 \renewcommand\section{\@startsection{section}{1}{\z@}%
-  {-1.7ex \@plus -0.3ex \@minus -0.2ex}%
-  {0.3ex \@plus 0.1ex}%
+  {-1.5ex \@plus -0.3ex \@minus -0.2ex}%
+  {0.2ex \@plus 0.1ex}%
   {\normalfont\large\bfseries}}
 \makeatother
 
 \begin{document}
-\linespread{0.94}\selectfont
+\linespread{0.89}\selectfont
 
 \begin{center}
-    {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}\\[3pt]
-    {\large \bfseries —— 阶段四：场外文本情报与盘面数据的时间对齐与融合研判}\\[4pt]
+    {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}\\[2pt]
+    {\large \bfseries —— 阶段四：场外文本情报与盘面路径的时间对齐与双路径融合}\\[2pt]
     {\kaishu\small
-    实践名称\ \underline{\makebox[8em][c]{\small 多模态融合研判}}\quad
+    实践名称\ \underline{\makebox[8em][c]{\small 场内外融合研判}}\quad
     指导教师\ \underline{\makebox[5em][c]{\small 李润楠}}\quad
     成绩评定\ \underline{\hspace{4em}}\par
     \vspace{1pt}
@@ -39,56 +44,68 @@
     学号\ \underline{\makebox[6.8em][c]{\small 2026111784}}\quad
     实践日期\ \underline{\makebox[6em][c]{\small 2026.12.22}}\par}
 \end{center}
-\vspace{-6pt}
+\vspace{-10pt}
 \noindent\rule{\textwidth}{0.6pt}
-\vspace{-12pt}
+\vspace{-16pt}
 
 \section*{\centering 一、引言}
-阶段二的“场外文本情报”与阶段三的“盘面数据”此前是两条互不相交的支路：资讯页只做抓取与去重，K 线页只做价量与指标。本阶段的核心难点是把两者在\textbf{时间维度}上对齐，再用 NLP/LLM 把新闻量化为可计算的信号，与同期场内指标融合成可读的个股研判。真正决定成败的是两点：资讯究竟该归到哪一个交易日，以及文本信号与盘面信号冲突时如何给权重。系统最终输出一份由程序自动生成的完整场内外综合分析（图~\ref{fig:align}）。
+场外情报与盘面数据此前各走各的路，本阶段回答一个问题：\textbf{把资讯压到同一条时间轴上，能否改变对个股的判断}。做法是把文本情报与场内候选路径放进一个可加和的证据框架——文本侧给出极性与强度，盘面侧给出未来 20 日路径统计量，经波动门控合成上行概率与四象限结论，再由大模型在共享证据库上生成可读研判。全程遵守硬约束：任何样本只能使用锚点（当日 15:00 收盘）之前的信息。
 
 \section*{\centering 二、方法}
-\textbf{（1）文本量化。}对每条资讯，用 DeepSeek \texttt{deepseek-chat} 以 15 条/批、JSON 模式统一抽取三元组 $\langle \mathrm{pol},\,\mathrm{score},\,\mathrm{events}\rangle$：$\mathrm{pol}\in\{-1,0,1\}$ 为利空/中性/利好，$\mathrm{score}\in[-100,100]$ 为影响强度，events 从 17 类事件词表（业绩增长、分红、减持、监管处罚、政策利好等）中取 $0\sim 2$ 个。结果以 \texttt{site|title} 落库缓存，重跑零调用；单次上限 60 条，个股相关条目优先入列。
+\textbf{（1）锚点与硬过滤。}取最后交易日 15:00 为锚点 $T_a$，先 \texttt{assert}\,$\{\text{pub}_i\le T_a\}$：锚点后的资讯一律不入样（本次剔除 172 条）。归属交易日按“不早于发布日的第一交易日”映射，15:00 后与非交易日顺延，保证“消息先于价格”的因果次序。
 
-\textbf{（2）时间对齐。}以 15:00 为界：收盘前发布的资讯归属当日，收盘后或非交易日的资讯顺延到下一交易日，与“消息先于价格反应”的因果顺序一致；若顺延后已越过窗口末端（当日收盘后的最新资讯），则归入最近一个交易日并将其次日收益置空，避免这部分资讯被整批丢弃——该修正在实测中把可用事件数从 8 条恢复到 24 条。
+\textbf{（2）四项新闻特征与衰减。}每条资讯由 DeepSeek 输出 $\langle \mathrm{pol}\in[-1,1],\ \mathrm{event}\in\text{17 类},\ I\in[0,1],\ h_{\ell}\in[1,60]\rangle$（极性、事件类型、影响强度、半衰期/交易日），衰减权重 $w_i=\exp(-\lambda\Delta t_i)$，$\lambda=\ln 2/(24 h_{\ell,i})$，$\Delta t_i$ 为发布到锚点小时数：突发利空 $h_\ell$ 小、衰减快，制度与基本面变化 $h_\ell$ 大、驻留久。
 
-\textbf{（3）日频情绪指数。}按归属日聚合加权情感分（个股相关权重 1.0、大盘弱相关权重 0.3），做 5 日指数加权（$\mathrm{span}=5$）并在无新闻日沿用前值，再叠加近 10 日多空条数差的符号项：
+\textbf{（3）窗口特征。}在锚点前 5 个交易日加权聚合 $S_{\text{ext}}=\sum_i w_i\mathrm{pol}_iI_i/\sum_i w_i$、$I_{\text{ext}}=\sum_i w_iI_i/\sum_i w_i$、$D_{\text{ext}}=1-|\sum_i w_i\mathrm{sgn}(\mathrm{pol}_iI_i)|/\sum_i w_i$，$D_{\text{ext}}$ 为多空分歧度（0 一致、1 完全对立），三者构成 $u_{\text{win}}=[S,I,D]^\top$。
+
+\textbf{（4）场内候选路径。}课程基线用 KiT 的条件扩散/流模型生成路径；本系统跑在 2 vCPU、1\,GB 云主机上，无 GPU 亦无 \texttt{torch}，故以近 60 日对数收益 bootstrap 重采样生成 $N=200$ 条、$L=20$ 日候选路径，统计 $\mu_{\text{ret}},\sigma_{\text{vol}},P_{\text{up}},q_{05},q_{95}$，五个量的口径与 KiT \texttt{eval/cal\_metrics.py} 完全一致，差异仅在“路径从哪来”，该替换在报告与仓库中显式声明。
+
+\textbf{（5）双路径融合与四象限。}把盘面与文本各压成一个 $Z$，再做波动门控：
 \[
-S_t=\mathrm{clip}_{[-100,100]}\Big(\mathrm{EMA}_5(\bar{s}_t)+8\,\mathrm{sgn}(n^{+}-n^{-})\min\!\big(1,\tfrac{|n^{+}-n^{-}|}{5}\big)\Big).
+Z_{\text{in}}=a_1\tanh\frac{\mu_{\text{ret}}}{\sigma_{\text{vol}}}+a_2(2P_{\text{up}}-1),\quad
+Z_{\text{ext}}=\beta\frac{S_{\text{ext}}I_{\text{ext}}}{1+D_{\text{ext}}},
 \]
+\[
+g=\frac{1}{1+1.5\max(0,\sigma_{20}/\sigma_{60}-1)},\qquad
+P_{\text{fusion}}=\sigma\big(g(Z_{\text{in}}+Z_{\text{ext}})\big),
+\]
+$a_1=1.2,a_2=1.0,\beta=3.0$，$Z$ 截断 $\pm2.5$：$\tanh$ 与截断共同防止强趋势把 sigmoid 顶到 0.9999；$g$ 在波动放大时压低场外权重。按 $\mathrm{sgn}(Z_{\text{in}})$ 与 $\mathrm{sgn}(S_{\text{ext}})$ 划四象限：I 同向偏多（看 $q_{75}\sim q_{95}$）、II 新闻多盘面弱（看是否失守 $q_{25}$）、III 盘面企稳舆情偏空、IV 同向偏空（看 $q_{05}$）。
 
-\textbf{（4）融合研判。}文本、技术、资金三分归一后加权：$F=0.45S+0.35T+0.20M$，$|F|>20$ 判偏多/偏空。技术分由 RSI 偏移、MACD 符号、均线排列与 5 日动量等分构造；资金分取盘口主动净买额占成交额比 $r$，用 $M=100\tanh(r/12)$ 压缩，避免个别日极端值把合成分打满。最后以同一批结构化事实调用大模型生成 4 段综合分析（盘面量能、舆情事件、资金情绪、综合判断），并并行生成多空辩论（各 3 条论据 + 一句裁决）。
-
-\textbf{（5）呈现。}新增“研判”页签：双轴时间对齐图（左轴收盘价、右轴日频情绪分、圆点为事件日）、四项评分卡、多空辩论、事件—异动表与自动生成的研判正文。
+\textbf{（6）事件—异动与辩论。}事件日计算跳空/实体/量能三项 $z$（前 20 日均值方差），$|z|>2$ 判为异常；连线需满足时差 $\le3$ 日、$I\ge0.6$、同标签历史命中率 $\ge0.6$。多空共享同一事实库、各 3 条论据只能引用自己的分位与事件，风控裁判给出权重与观察条件。
 
 \section*{\centering 三、实验}
-\textbf{设置。}贵州茅台（600519），近 120 个交易日，2026-12-22 实测。三源资讯原始 230 条、去重后 223 条，其中 60 条完成量化（55 条命中缓存、5 条新调用），全流程 6 次大模型调用、24\,s 完成；缓存后重跑只需 2 次调用。\textbf{结果。}收盘 1530.00 元，MA20 1483.67、MA60 1387.41，RSI14 64.86，MACD 柱 $-2.71$，量比 1.01；文本侧近 10 日 6 利好/2 利空、情绪指数 25.4；盘口主动净买 17.66 亿元、占比 31.06\%，资金分 98.9；合成分 34.2，倾向偏多。事件表共 10 条，分红类占 6 条（每股派 25.6 元、合计 320 亿元，12-18 发放当日 $+2.02\%$）。
+\textbf{设置。}贵州茅台（600519），锚点 2026-12-22 15:00；资讯 230 条→去重 224→锚点前 52→量化 8 条（窗口内 6 条）。盘面收 1530.00 元，MA20 1483.67、MA60 1387.41，RSI14 64.86，MACD 柱 $-2.71$，量比 1.01。
+
+\textbf{结果。}200 条路径：$\mu_{\text{ret}}=0.073$、$\sigma_{\text{vol}}=0.0134$、$P_{\text{up}}=0.875$、$q_{05}=-0.032$、$q_{95}=0.191$，$t=5.44$，波动比 0.81。文本侧 $S_{\text{ext}}=0.08$、$I_{\text{ext}}=0.342$、$D_{\text{ext}}=0.559$（分歧较大）。融合得 $Z_{\text{in}}=1.95$、$Z_{\text{ext}}=0.053$、$g=1.00$、$P_{\text{fusion}}=0.881$，落在\textbf{象限 I}：盘面与新闻同向偏多，但文本仅占 $Z$ 的 2.6\%，判断主要由路径统计驱动，与“12-18 分红落地 $+2.02\%$、次日回吐 $-1.02\%$”的利好兑现特征一致。
+
+\begin{table}[H]
+\centering
+\caption{滚动时间切分的对照实验（逐日重训 Ridge，$\lambda=1$，训练段标准化；样本 263 日）}
+\label{tab:bt}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+预测窗口 & 只用新闻 & 只用盘面 & 两者都用 & 结论\\
+\midrule
+未来 1 日 & 0.523 & 0.494 & 0.498 & 噪声主导，文本略优\\
+未来 5 日 & 0.543 & 0.562 & 0.546 & 两路相当\\
+未来 10 日 & 0.535 & 0.596 & \textbf{0.604} & 融合最优\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.80\textwidth]{fig/align.png}
-\caption{场内外时间对齐（左轴价格，右轴日频情绪分，圆点=事件日）与四项评分卡：情绪 25.4 / 技术 8.6 / 资金 98.9 / 合成 34.2（偏多），\url{http://123.56.133.42:8080}，2026-12-22 实测}
+\includegraphics[width=0.56\textwidth]{fig/align.png}
+\caption{场内外时间对齐与 20 日候选路径：左轴收盘价（浅蓝细线为 16 条抽样路径，绿点=锚点 1530.00），右轴日频情感分，橙点为事件日；$P_{\text{fusion}}=88.1\%$，\url{http://123.56.133.42:8080/?code=600519&tab=judge}}
 \label{fig:align}
 \end{figure}
 
 \vspace{-4pt}
-\begin{figure}[H]
-\centering
-\begin{tabular}{@{}c@{\hspace{0.35cm}}c@{}}
-\includegraphics[height=1.35cm]{fig/score.png} &
-\includegraphics[height=1.35cm]{fig/table.png}\\[1pt]
-{\footnotesize (a) 多空辩论与裁决} & {\footnotesize (b) 事件 → 当日/次日涨跌与量比}\\
-\end{tabular}
-\caption{融合研判的两类派生输出：多空辩论与事件因果表}
-\label{fig:aux}
-\end{figure}
-
-\textbf{观察。}(i) 资金分 98.9 远高于技术分 8.6 与情绪 25.4，合成分仍落在“偏多”区间，说明加权结构对单项极值不敏感；(ii) 12-21“渠道转型”判为政策利好，当日却 $-1.02\%$、次日 $+1.94\%$，正是“消息先于价格”对齐假设所解释的滞后反应；情绪与均线同向而强度偏弱，属“热度未扩散”而非反向。
-
+\textbf{观察。}(i) 1 日窗口三路 AUC 均在 0.50 附近，日频方向接近噪声；(ii) 10 日窗口融合 0.604 高于单路 0.596/0.535，方向与讲义一致但增益有限，主因新闻覆盖率过低（5/323 个交易日）；窗口内仅 6 条且 $D_{\text{ext}}=0.559$，$Z_{\text{ext}}$ 被 $1/(1+D)$ 压到 0.05，属证据不足时保守而非失效。
 \section*{\centering 四、结论}
-场内外两条支路已在时间轴上打通：任一个股代码都能自动产出评分、事件表、多空辩论与四段研判正文，重跑靠缓存把大模型调用压到 2 次。局限在于单票资讯仅数十条、日频序列稀疏，新闻源以防财经门户为主、覆盖不全，盘口主动净买与“主力大单净流入”口径不同（已显式标注）；深度学习预测因单票样本过小未做，留待面板扩展。
+“文本→控制信号→路径统计→融合概率→四象限→自动研判”已串成可复跑链路：任一个股代码即可产出五项路径统计、窗口特征、$P_{\text{fusion}}$、四象限、事件 $\sigma$ 异常表、多空辩论与四段正文，重跑靠缓存把大模型调用压到 2 次。\textbf{局限}：资讯源只给最近数百条，回测新闻覆盖仅 1.5\%，融合增益被低估；KiT 未真跑（无 GPU/torch），路径用 bootstrap 替代，口径一致但丢失条件生成能力，路线 B 未实现；单票 263 日，AUC 差异显著性不足，需扩到面板。
 
-\vspace{2pt}
-{\footnotesize\noindent 代码仓库：\url{https://github.com/KoChangTxT/A-Web}\hfill 在线访问：\url{http://123.56.133.42:8080/?code=600519&tab=judge}\par}
+\vspace{1pt}{\footnotesize\noindent 代码仓库：\url{https://github.com/KoChangTxT/A-Web}\hfill 在线访问：\url{http://123.56.133.42:8080/?code=600519&tab=judge}\par}
 
 \end{document}
-

@@ -26,6 +26,7 @@ export default function App () {
   const [min, setMin] = useState(null)
   const [mf, setMf] = useState(null)
   const [an, setAn] = useState(null)
+  const [bt, setBt] = useState(null)
   const [news, setNews] = useState(null)
   const [kw, setKw] = useState('')
   const [qKw, setQKw] = useState('')
@@ -121,6 +122,16 @@ export default function App () {
       .then((d) => { if (alive) setAn(d) })
       .catch((e) => { if (alive) { setAn(null); setErr(String(e.message || e)) } })
       .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [tab, code])
+
+  useEffect(() => {
+    if (tab !== 'judge') return
+    let alive = true
+    setBt(null)
+    api(`/api/backtest?code=${code}&days=320`)
+      .then((d) => { if (alive) setBt(d) })
+      .catch(() => { if (alive) setBt(null) })
     return () => { alive = false }
   }, [tab, code])
 
@@ -272,22 +283,52 @@ export default function App () {
       {tab === 'judge' && an && (
         <div className='judge'>
           <div className='score-row'>
-            {[
-              ['情绪指数', an.sentiment.index, `近10日 ${an.sentiment.pos} 利好 / ${an.sentiment.neg} 利空 · ${an.sentiment.n} 条`],
-              ['技术分', an.fuse.tech, `RSI ${an.technical.rsi} · MACD ${an.technical.macd}`],
-              ['资金分', an.fuse.flow, `主动净买 ${fmtYi(an.flow.net)} 亿 · 占比 ${an.flow.ratio}%`],
-            ].map(([k, v, sub]) => (
-              <div className='score-card' key={k}>
-                <div className='score-k'>{k}</div>
-                <div className={'score-v ' + (v >= 0 ? 'up' : 'down')}>{Number(v).toFixed(1)}</div>
-                <div className='score-sub'>{sub}</div>
-              </div>
-            ))}
             <div className='score-card main'>
-              <div className='score-k'>合成分 · 0.45 文本 / 0.35 技术 / 0.20 资金</div>
-              <div className={'score-v ' + (an.fuse.total >= 0 ? 'up' : 'down')}>{an.fuse.total}</div>
-              <div className='score-sub'>倾向 <b className={an.fuse.tilt === '偏多' ? 'up' : an.fuse.tilt === '偏空' ? 'down' : ''}>{an.fuse.tilt}</b></div>
+              <div className='score-k'>P_fusion · 20 日上行概率</div>
+              <div className={'score-v ' + (an.fusion.P_fusion >= 0.5 ? 'up' : 'down')}>
+                {(an.fusion.P_fusion * 100).toFixed(1)}<span className='unit'> %</span>
+              </div>
+              <div className='score-sub'>sigmoid[{(an.fusion.vol_gate).toFixed(2)}×({an.fusion.Z_in}+{an.fusion.Z_ext})] = {an.fusion.Z}</div>
             </div>
+            <div className='score-card'>
+              <div className='score-k'>四象限</div>
+              <div className='score-v'>{an.fusion.quadrant}</div>
+              <div className='score-sub'>{an.quad_text}</div>
+            </div>
+            <div className='score-card'>
+              <div className='score-k'>Z_in 场内</div>
+              <div className={'score-v ' + (an.fusion.Z_in >= 0 ? 'up' : 'down')}>{an.fusion.Z_in}</div>
+              <div className='score-sub'>t 统计量 {an.fusion.t_stat} · 波动比 {an.fusion.vol_ratio}</div>
+            </div>
+            <div className='score-card'>
+              <div className='score-k'>Z_ext 场外</div>
+              <div className={'score-v ' + (an.fusion.Z_ext >= 0 ? 'up' : 'down')}>{an.fusion.Z_ext}</div>
+              <div className='score-sub'>S {an.news_feat.S_ext} · I {an.news_feat.I_ext} · D {an.news_feat.D_ext}</div>
+            </div>
+          </div>
+
+          <div className='block-h'>场内 · {an.paths.N} 条候选路径的五个统计量（L={an.paths.L}）</div>
+          <div className='kv-row'>
+            {[['μ_ret 区间均值', an.paths.mu_ret, 4], ['σ_vol 区间波动', an.paths.sigma_vol, 4],
+              ['P_up 上行占比', an.paths.p_up, 3], ['q05 悲观分位', an.paths.q05, 3],
+              ['q95 乐观分位', an.paths.q95, 3]].map(([k, v, n]) => (
+                <div className='kv' key={k}>
+                  <div className='kv-k'>{k}</div>
+                  <div className={'kv-v ' + (v >= 0 ? 'up' : 'down')}>{Number(v).toFixed(n)}</div>
+                </div>
+              ))}
+          </div>
+
+          <div className='block-h'>场外 · 窗口特征 u_win（锚点前 5 个交易日，按半衰期衰减）</div>
+          <div className='kv-row'>
+            {[['S_ext 净极性', an.news_feat.S_ext], ['I_ext 强度', an.news_feat.I_ext],
+              ['D_ext 分歧度', an.news_feat.D_ext], ['窗口新闻数', an.news_feat.n],
+              ['权重和', an.news_feat.w_sum]].map(([k, v]) => (
+                <div className='kv' key={k}>
+                  <div className='kv-k'>{k}</div>
+                  <div className='kv-v'>{v}</div>
+                </div>
+              ))}
           </div>
 
           <div className='judge-two'>
@@ -300,12 +341,15 @@ export default function App () {
               {an.debate.bear.map((t, i) => <div className='debate-li' key={i}>－ {t}</div>)}
             </div>
           </div>
-          {an.debate.verdict && <div className='verdict'>裁决 · {an.debate.verdict}</div>}
+          {an.debate.referee && <div className='verdict'>风控裁判 · {an.debate.referee}</div>}
 
-          <div className='block-h'>事件 → 股价异动（时间对齐）</div>
+          <div className='block-h'>事件 → 股价异动（锚点对齐 + 盘面 σ 异常）</div>
           <table className='ev-table'>
             <thead>
-              <tr><th>交易日</th><th>事件</th><th>标签</th><th>强度</th><th>当日%</th><th>次日%</th><th>量比</th></tr>
+              <tr>
+                <th>交易日</th><th>事件</th><th>标签</th><th>极性</th><th>强度</th>
+                <th>半衰期</th><th>当日%</th><th>次日%</th><th>z_gap</th><th>z_body</th><th>z_vol</th><th>命中</th>
+              </tr>
             </thead>
             <tbody>
               {an.events.map((e, i) => (
@@ -313,14 +357,46 @@ export default function App () {
                   <td className='dim'>{e.d}</td>
                   <td className='ev-title'>{e.url ? <a href={e.url} target='_blank' rel='noreferrer'>{e.title}</a> : e.title}</td>
                   <td className='dim'>{(e.events || []).join('/')}</td>
-                  <td className={e.score >= 0 ? 'up' : 'down'}>{e.score}</td>
+                  <td className={e.polc >= 0 ? 'up' : 'down'}>{e.polc}</td>
+                  <td className='dim'>{e.I}</td>
+                  <td className='dim'>{e.hl}日</td>
                   <td className={e.pct == null ? 'dim' : e.pct >= 0 ? 'up' : 'down'}>{e.pct == null ? '-' : e.pct}</td>
                   <td className={e.next_pct == null ? 'dim' : e.next_pct >= 0 ? 'up' : 'down'}>{e.next_pct == null ? '-' : e.next_pct}</td>
-                  <td className='dim'>{e.vol_ratio == null ? '-' : e.vol_ratio}</td>
+                  <td className='dim'>{e.z_gap == null ? '-' : e.z_gap}</td>
+                  <td className='dim'>{e.z_body == null ? '-' : e.z_body}</td>
+                  <td className='dim'>{e.z_vol == null ? '-' : e.z_vol}</td>
+                  <td className='dim'>{e.tag_hit == null || !e.tag_n || e.tag_n < 2 ? '-' : `${(e.tag_hit * 100).toFixed(0)}%/${e.tag_n}`}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+
+          <div className='block-h'>对照实验 · 滚动时间切分（只用新闻 / 只用盘面 / 两者都用）</div>
+          {bt && bt.result ? (
+            <table className='ev-table bt-table'>
+              <thead>
+                <tr><th>预测窗口</th><th>只用新闻 AUC</th><th>只用盘面 AUC</th><th>两者都用 AUC</th><th>样本</th></tr>
+              </thead>
+              <tbody>
+                {['H1', 'H5', 'H10'].filter((k) => bt.result[k]).map((k) => (
+                  <tr key={k}>
+                    <td className='dim'>{k.replace('H', '未来 ')} 日</td>
+                    <td>{bt.result[k].news_only.auc}</td>
+                    <td>{bt.result[k].panel_only.auc}</td>
+                    <td className='up'>{bt.result[k].fusion.auc}</td>
+                    <td className='dim'>{bt.result[k].fusion.n}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <div className='kv-sub'>对照实验计算中…（约 2 秒）</div>}
+          {bt && bt.news_coverage && (
+            <div className='kv-sub'>
+              新闻覆盖 {bt.news_coverage.days}/{bt.samples} 个交易日（{bt.news_coverage.ratio * 100}%）·
+              事件窗平均绝对日收益 {bt.news_coverage.mean_abs_ret_1d}% ·
+              模型 Ridge(λ=1) 逐日重训，特征按训练段标准化
+            </div>
+          )}
 
           <div className='block-h'>场内外综合分析（LLM 自动生成）</div>
           <div className='report'>
@@ -330,11 +406,11 @@ export default function App () {
             模型 <b>{an.meta.llm_model}</b> · LLM 调用 <b>{an.meta.llm_calls}</b> 次 ·
             打分 <b>{an.meta.scored}</b> 条（缓存命中 {an.meta.llm_cached}）·
             资讯原始 {an.meta.news_raw} → 去重 {an.meta.news_kept} 条 ·
+            锚点 {an.meta.anchor} · 丢弃锚点后 {an.meta.dropped_future} 条 ·
             生成于 {an.meta.as_of}
           </div>
         </div>
-      )}
-      {tab === 'judge' && !an && !loading && (
+      )}      {tab === 'judge' && !an && !loading && (
         <div className='sig-list'><span className='chip'>研判生成失败，请稍后重试</span></div>
       )}
 

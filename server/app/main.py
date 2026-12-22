@@ -217,6 +217,18 @@ def analysis(code: str = "600519", days: int = Query(120, ge=30, le=250)):
         raise HTTPException(503, f"研判链路不可用: {type(e).__name__}: {e}")
 
 
+@app.get("/api/backtest")
+def backtest(code: str = "600519", days: int = Query(250, ge=120, le=500)):
+    """阶段四拓展：滚动时间切分对照实验（只用新闻 / 只用盘面 / 两者都用）。"""
+    code = code.strip()
+    if not code.isdigit() or len(code) != 6:
+        raise HTTPException(400, "code 必须是 6 位数字，如 600519")
+    try:
+        return A.backtest(code, days=days)
+    except Exception as e:
+        raise HTTPException(503, f"对照实验不可用: {type(e).__name__}: {e}")
+
+
 @app.get("/api/news")
 def api_news(code: str = "", q: str = "", limit: int = Query(30, ge=5, le=100)):
     """场外文本源：清洗 + 去重后的资讯列表，附「原始 N → 去重后 M」统计。"""

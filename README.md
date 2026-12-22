@@ -22,7 +22,7 @@
 | 资金流向 | 新浪当日资金流快照：流入 / 流出 / 净额 / 成交额 / 换手率，前端以流入、流出、净额柱状图呈现，内存缓存 300 s |
 | 事件标记 | 窗口内自动标注「放量（≥2×20 日均量）」「涨停」「跌停」，散点 + 底部 chip 列表 |
 | 资讯（阶段二） | 三源聚合（东财个股新闻 / 财联社电报 / 东财全球快讯），清洗去 HTML 与噪声、两级去重（归一化哈希 + 二元组 Jaccard≥0.85），按相关性优先、时间倒序展示，附原始条数、两类重复数、去重率与落库统计 |
-| 研判（阶段四） | 新闻批量 LLM 情感极性 + 17 类事件抽取（SQLite 缓存）→ 15:00 收盘界对齐交易日 → 日频加权情感分 5 日 EMA 得情绪指数 → 与 RSI/MACD/均线/量能、盘口主动净买融合（0.45/0.35/0.20）→ 双轴对齐图、四项评分、多空辩论、事件→当日/次日涨跌表与 4 段自动正文 |
+| 研判（阶段四） | 资讯锚点硬过滤（pub_time ≤ 当日 15:00）→ DeepSeek 输出四项特征（极性/事件/强度/半衰期）→ 半衰期指数衰减得 S_ext/I_ext/D_ext → 200 条候选路径给出 μ_ret/σ_vol/P_up/q05/q95 → Z_in/Z_ext 经 vol_gate 合成 P_fusion 并判四象限 → 双轴对齐图（含 20 日路径扇形）、五量卡、事件 σ 异常表、多空辩论+风控裁判、滚动对照实验（AUC）与 4 段自动正文 |
 | 快照卡 | 最新收盘、涨跌幅、成交量/成交额、RSI/MACD/MA20 |
 
 ## 架构
@@ -42,7 +42,7 @@ server/app/data.py        双源抓取、重试退避、SQLite 缓存、口径�
 server/app/indicators.py  MA / BOLL / RSI / MACD、涨跌停阈值、事件信号
 server/app/main.py        FastAPI 端点 + CORS
 server/app/news.py        阶段二：资讯三源抓取、清洗、两级去重、相关性排序与落库
-server/app/analysis.py    阶段四：LLM 文本量化、交易日对齐、情绪指数、融合研判、报告与辩论生成
+server/app/analysis.py    阶段四：LLM 四项特征抽取、锚点对齐与衰减、融合研判、滚动对照实验、报告与辩论生成
 server/deploy/            systemd unit、nginx 配置、冒烟脚本
 web/src/charts.js         ECharts option 构造器（K线/分时/对比/资金流）
 web/src/App.jsx           页面与交互
@@ -62,7 +62,8 @@ report/                   一页纸 LaTeX 报告与截图
 | GET | `/api/compare?code=&symbol=&days=` | 个股 vs 指数归一化序列与统计 |
 | GET | `/api/moneyflow?code=` | 当日资金流快照：流入 / 流出 / 净额 / 成交额 / 换手率 |
 | GET | `/api/news?code=&q=&limit=` | 场外资讯：三源聚合、清洗去重后的条目，附 raw/dup_exact/dup_near/kept/rel 统计 |
-| GET | `/api/analysis?code=&days=` | 场内外融合研判：情绪指数与日频序列、技术/资金分、合成分与倾向、事件表、多空辩论、4 段自动分析正文、LLM 调用与缓存统计 |
+| GET | `/api/analysis?code=&days=` | 场内外融合研判：news_feat(u_win)、paths(五量+抽样路径)、fusion(Z_in/Z_ext/vol_gate/P_fusion/象限)、事件表(含 σ 异常)、多空辩论、4 段正文、LLM 调用与缓存统计 |
+| GET | `/api/backtest?code=&days=` | 滚动时间切分对照实验：只用新闻 / 只用盘面 / 两者都用的 AUC 与准确率，并披露新闻覆盖率 |
 
 `/api/kline` 返回：`meta{code,name,period,adjust,source,count,first,last,limit_pct}`、`bars[{d,o,h,l,c,v,a}]`、`ind{ma5…macd}`、`signals[{i,d,type,text}]`。
 
@@ -111,7 +112,7 @@ systemctl enable --now astock && systemctl reload nginx
 - 分时只取最近一个交易日；盘中最后一根 K 线为未完成数据。
 - 无实时推送、无回测；免费额度单机，未做压力测试。
 - 资讯链路暂无定时抓取调度；近似重复阈值 0.85 偏严，本次快照未触发近似重复。
-- 阶段四：个股相关资讯仅数十条、日频序列稀疏，情绪指数对新增资讯敏感；盘口主动净买（内外盘口径）与「主力大单净流入」不同口径，报告已显式标注；LLM 依赖 DeepSeek API（`DEEPSEEK_KEY_FILE` 指向密钥文件，缺失时该模块降级为纯规则分）。
+- 阶段四：课程基线的 KiT（283.7M 参数）需 GPU+torch，本机与 ECS（2 vCPU / 1 GB，无 torch）均不可运行，故候选路径改用近 60 日对数收益 bootstrap 生成，五个统计量口径与 `eval/cal_metrics.py` 一致，差异仅在路径来源；资讯源只提供最近数百条，日频回测的新闻覆盖仅约 1.5%，融合增益被严重低估；单票约 263 个交易日，AUC 差异未做显著性检验。
 - 资金流为新浪当日快照，缺少历史序列；东财主力资金流接口在云服务器出口被风控，未能接入。
 
 ## 数据来源与声明
