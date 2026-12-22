@@ -1,0 +1,125 @@
+\documentclass[10.5pt]{article}
+\usepackage[a4paper, left=1.9cm, right=1.9cm, top=1.5cm, bottom=1.5cm]{geometry}
+\usepackage{ctex}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\punctstyle{kaiming}
+\setlength{\parskip}{2pt}
+
+\begin{document}
+\linespread{1.05}\selectfont
+
+\begin{center}
+  {\Large\bfseries 场内外综合分析报告}\\[3pt]
+  {\large 山西汾酒（600809）· 锚点 2026-12-22 15:00}\\[3pt]
+  {\kaishu\small 张柯\quad 2026111784\quad 北京邮电大学《多模态机器学习》阶段四\quad 生成时间 2026-12-22 20:14:22}\\[2pt]
+  {\kaishu\small 成绩评定\ \underline{\hspace{4em}}}
+\end{center}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.5pt}
+
+\section*{一、数据快照}
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+收盘价 & 151.80 元 & MA20 / MA60 & 145.48 / 129.14 \\
+RSI14 & 62.85 & MACD 柱 & -1.318 \\
+近 5 日 / 20 日涨跌 & 0.88\% / 18.41\% & 量比（当日/20 日均） & 0.93 \\
+盘口主动净买额 & 0.56 亿元 & 主动净买占比 & 3.87\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\footnotesize 注：主动净买为内外盘口径（主动买盘净额/成交额），与“主力大单净流入”不同，勿混用。}
+
+\section*{二、场内：128 条候选路径的五个统计量（$L=20$，路径引擎 KiT-284M）}
+\begin{center}\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+$\mu_{\text{ret}}$ & $\sigma_{\text{vol}}$ & $P_{\text{up}}$ & $q_{05}$ & $q_{95}$ \\
+\midrule
+0.0197 & 0.0260 & 0.562 & -0.155 & 0.219 \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\footnotesize 区间收益均值 0.0197、区间波动 0.0260；$q_{05}/q_{95}$ 为 5\%/95\% 分位，对应悲观与乐观看法的价格区间。}
+
+\section*{三、场外：窗口特征 $u_{\text{win}}=[S_{\text{ext}},I_{\text{ext}},D_{\text{ext}}]$}
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+$S_{\text{ext}}$（净极性） & $I_{\text{ext}}$（强度） & $D_{\text{ext}}$（分歧） & 窗口新闻数 \\
+\midrule
+0.015 & 0.240 & 0.717 & 6 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{四、融合与一致性判定}
+\[
+Z_{\text{in}}=0.89,\qquad Z_{\text{ext}}=0.01,\qquad g=0.88,\qquad Z=0.79
+\]
+\[
+P_{\text{fusion}}=\sigma\big(g(Z_{\text{in}}+Z_{\text{ext}})\big)=0.6876\qquad\Longrightarrow\qquad I
+\]
+象限 I：盘面与新闻都偏多；观察 q75–q95 的上涨空间，警惕利好兑现后的回落。文本贡献占 $Z$ 的 0.7\%；场内 $t$ 统计量 0.76，波动比 1.09。
+
+\section*{五、事件—股价异动（仅使用锚点前资讯）}
+{\footnotesize
+\begin{longtable}{@{}p{1.55cm}p{5.6cm}p{1.5cm}rrrp{1.1cm}p{1.1cm}rrr@{}}
+\toprule
+交易日 & 事件 & 标签 & 极性 & 强度 & 半衰期 & 当日\% & 次日\% & $z_{gap}$ & $z_{body}$ & $z_{vol}$ \\
+\midrule
+\endhead
+2026-12-22 & 食品饮料行业资金流出榜：贵州茅台、五粮液等净流出资金居前 & 其他 & -0.25 & 0.25 & 2 & 2.36 & - & 0.67 & 0.41 & -0.13\\
+2026-12-22 & 深沪北百元股排行榜 & 其他 & 0.05 & 0.10 & 2 & 2.36 & - & 0.67 & 0.41 & -0.13\\
+2026-12-21 & 深沪北百元股数量达152只，科创板股票占49.34\% & 其他 & 0.05 & 0.10 & 2 & -0.47 & 2.36 & -0.01 & -0.45 & -0.84\\
+2026-12-18 & 超八成消费基金月内收红，年末资金站在赛道轮换路口 & 行业景气 & 0.35 & 0.45 & 8 & 1.72 & -0.47 & 1.08 & 0.11 & -0.89\\
+2026-12-17 & 食品饮料行业资金流出榜：贵州茅台等5股净流出资金超亿元 & 其他 & -0.20 & 0.30 & 3 & -1.16 & 1.72 & 0.71 & -0.86 & -0.99\\
+2026-12-17 & 百元股数量达154只，一日增加4只 & 其他 & 0.05 & 0.10 & 2 & -1.16 & 1.72 & 0.71 & -0.86 & -0.99\\
+2026-12-10 & 9股今日获机构买入评级 & 其他 & 0.00 & 0.05 & 1 & 2.32 & 0.26 & -0.70 & 0.67 & 1.74\\
+\bottomrule
+\end{longtable}
+}
+{\footnotesize $z$ 为相对前 20 日均值方差的标准化值，$|z|>2$ 视为盘面异常；半衰期单位：交易日。}
+
+\section*{六、多空辩论（共享证据库，各 3 条）}
+\begin{minipage}{0.48\textwidth}
+\textbf{多头}
+\begin{itemize}\setlength{\itemsep}{1pt}
+    \item $q_{75}$=0.088，上行空间可期
+    \item $q_{95}$=0.219，尾部弹性充足
+    \item $\mu_{\mathrm{ret}}$=0.0197，近20日涨18.41\%
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+\textbf{空头}
+\begin{itemize}\setlength{\itemsep}{1pt}
+    \item $q_{05}$=-0.155，下行尾部风险显著
+    \item $\sigma_{\mathrm{vol}}$=0.026，日波动约2.6\%
+    \item 近10日利空2条，事件面有压制
+\end{itemize}
+\end{minipage}
+
+\vspace{2pt}
+\textbf{风控裁判}：多空权重约6:4，观察$q_{75}$=0.088能否站稳及利空事件是否发酵。
+
+\section*{七、系统自动生成的综合分析}
+盘面路径：截至2026-12-22 15:00，山西汾酒收于151.8元，站上MA20的145.48与MA60的129.14，近20日累计上涨18.41\%，近5日仅涨0.88\%，显示中期上行后短线进入横向整理。RSI14为62.85，MACD柱为-1.318，量比0.93，当日成交低于20日均量，价格在均线上方但动能指标走弱，属于高位缩量盘整形态。20日$\mu_{\mathrm{ret}}$为0.0197、$\sigma_{\mathrm{vol}}$为0.026，$P_{\mathrm{up}}$为0.562，$q_{05}$至$q_{95}$区间为-0.155至0.219，上行尾部空间仍大于下行尾部。
+
+舆情与事件：窗口内新闻6条，近10日新闻7条，其中利好4条、利空2条；12-18“超八成消费基金月内收红”为行业景气类正面事件，极性0.35、强度0.45、半衰期8日，当日涨1.72\%、次日跌0.47\%，呈典型一日冲高后回落。12-22“食品饮料行业资金流出榜”为负面事件，极性-1、强度0.25、半衰期2日，评分-6.2，但当日该股仍涨2.36\%，盘面异常体现在$z_{\mathrm{gap}}$ 0.67、$z_{\mathrm{body}}$ 0.41、$z_{\mathrm{vol}}$ -0.13，即小幅跳空、实体偏正而量能低于均值，未出现放量确认。综合$S_{\mathrm{ext}}$为0.015、$I_{\mathrm{ext}}$为0.24、$D_{\mathrm{ext}}$为0.717，外部信号整体偏弱且衰减较快。
+
+融合与一致性：$P_{\mathrm{fusion}}$为0.6876，由$Z_{\mathrm{in}}$ 0.892、$Z_{\mathrm{ext}}$ 0.006与$g$ 0.879构成，融合分数5.9，t统计量0.76，波动比1.092；内部盘面信号明显强于外部新闻信号，量能门控未形成压制。象限判定为象限I，即盘面与新闻都偏多，解读为观察$q_{75}$–$q_{95}$的上涨空间并警惕利好兑现后的回落。场内外一致性偏弱的原因在于：盘面$Z_{\mathrm{in}}$ 0.892来自价格站上双均线与近20日18.41\%的涨幅，而外部$Z_{\mathrm{ext}}$仅0.006，被12-22行业资金流出负面事件与12-18利好次日-0.47\%的兑现效应抵消；资金面按盘口主动净买额口径（内外盘主动买盘净额/成交额，非主力大单净流入）为0.56亿元、占比3.87\%，资金分31.2，仅提供温和支撑。
+
+综合判断：当前结构是中期趋势偏多、短线缩量整理、外部舆情中性偏弱，$P_{\mathrm{fusion}}$ 0.6876高于$P_{\mathrm{up}}$ 0.562，但t统计量0.76显示融合信号统计显著性有限。若后续量比回升至1以上且价格守住MA20的145.48，同时行业资金流出负面事件在2日半衰期内不再强化，则$q_{75}$的0.088至$q_{95}$的0.219区间存在被测试的可能；若量能持续低于均值且跌破MA20，则需回看$q_{25}$的-0.05附近支撑。
+
+\vspace{2pt}
+\noindent\rule{\textwidth}{0.4pt}
+{\footnotesize 运行信息：模型 deepseek-chat，LLM 调用 2 次，量化 7 条（缓存命中 7），资讯原始 230 → 去重 225 → 锚点前 52 → 量化 7 条，丢弃锚点后资讯 173 条。论文式一页报告见 report4/main.pdf，在线访问 \url{http://123.56.133.42:8080/?code=600809&tab=judge}\par}
+
+\end{document}

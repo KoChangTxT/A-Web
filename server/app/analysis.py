@@ -23,6 +23,7 @@ import pandas as pd
 from . import data as D
 from . import fusion as F
 from . import indicators as I
+from . import kitbridge as KB
 from . import news as N
 
 DS_URL = "https://api.deepseek.com/chat/completions"
@@ -302,9 +303,14 @@ def compose(code, days=120, cap=60):
     win_items = [{**r, "ts": r["gap_h"]} for r in rows if r["day"] in win and r["rel"]]
     nf = F.news_features(win_items)
 
-    # 5) 场内：候选路径与五个统计量
+    # 5) 场内：候选路径与五个统计量（优先用离线 GPU 跑出的 KiT 真值，未覆盖则 bootstrap 替身）
     close = df["c"].astype(float)
     pm = F.path_model(close.values, L=20, N=200)
+    kit_doc = KB.lookup(code, tdays[-1])
+    if kit_doc:
+        pm = KB.merge(pm, kit_doc)
+    else:
+        pm["engine"] = "bootstrap"
 
     # 6) 融合
     fs = F.fuse(pm, nf)
@@ -435,6 +441,8 @@ def compose(code, days=120, cap=60):
         "paths": {k: (round(v, 4) if isinstance(v, float) else v)
                   for k, v in pm.items() if k != "sample"} | {"sample": pm["sample"]},
         "fusion": fs,
+        "path_engine": pm.get("engine", "bootstrap"),
+        "kit": KB.meta(kit_doc) if kit_doc else None,
         "quad_text": F.quad_text(q),
         "technical": {"close": float(close.iloc[-1]), "ma20": round(ma20, 2),
                       "ma60": round(ma60, 2), "rsi": round(rsi, 2), "macd": round(macd, 3),

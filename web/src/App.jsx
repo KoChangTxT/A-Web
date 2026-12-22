@@ -307,7 +307,13 @@ export default function App () {
             </div>
           </div>
 
-          <div className='block-h'>场内 · {an.paths.N} 条候选路径的五个统计量（L={an.paths.L}）</div>
+          <div className='block-h'>场内 · {an.paths.N} 条候选路径的五个统计量（L={an.paths.L}）
+            <span className={'eng ' + (an.path_engine === 'KiT-284M' ? 'eng-kit' : 'eng-boot')}>
+              {an.path_engine === 'KiT-284M'
+                ? `KiT-284M 真实生成 · ${an.kit?.k_paths} 路径 / ${an.kit?.steps} 步 / ${an.kit?.precision}`
+                : 'bootstrap 替身（该标的不在 KiT 3914 只词表内）'}
+            </span>
+          </div>
           <div className='kv-row'>
             {[['μ_ret 区间均值', an.paths.mu_ret, 4], ['σ_vol 区间波动', an.paths.sigma_vol, 4],
               ['P_up 上行占比', an.paths.p_up, 3], ['q05 悲观分位', an.paths.q05, 3],

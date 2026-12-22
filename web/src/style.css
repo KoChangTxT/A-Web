@@ -600,6 +600,18 @@ button.toggle.on {
 
 .kv-sub { color: var(--faint); font-size: 11.5px; line-height: 1.8; margin-top: 6px; }
 
+.eng {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  vertical-align: 1px;
+}
+.eng-kit { color: #1d6b4f; background: rgba(45, 160, 110, 0.13); border: 1px solid rgba(45, 160, 110, 0.35); }
+.eng-boot { color: #6b5a2a; background: rgba(200, 160, 60, 0.12); border: 1px solid rgba(200, 160, 60, 0.32); }
+
 .bt-table td { text-align: left; }
 
 .score-card .score-sub { line-height: 1.6; }

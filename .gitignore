@@ -18,3 +18,11 @@ __pycache__/
 
 # 离线校验产物
 validate-*.svg
+
+# KiT 实验：权重、虚拟环境与推理产物不入库
+kit/venv/
+kit/KiT-main/ckpt/**/*.pt
+kit/KiT-main/results/
+kit/KiT-main/ckpt/**/instruments.json
+kit/KiT-main/ckpt/**/stats.json
+kit/KiT-main/data_demo_README.md

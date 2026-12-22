@@ -30,7 +30,7 @@
 \makeatother
 
 \begin{document}
-\linespread{0.89}\selectfont
+\linespread{0.86}\selectfont
 
 \begin{center}
     {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}\\[2pt]
@@ -58,7 +58,7 @@
 
 \textbf{（3）窗口特征。}在锚点前 5 个交易日加权聚合 $S_{\text{ext}}=\sum_i w_i\mathrm{pol}_iI_i/\sum_i w_i$、$I_{\text{ext}}=\sum_i w_iI_i/\sum_i w_i$、$D_{\text{ext}}=1-|\sum_i w_i\mathrm{sgn}(\mathrm{pol}_iI_i)|/\sum_i w_i$，$D_{\text{ext}}$ 为多空分歧度（0 一致、1 完全对立），三者构成 $u_{\text{win}}=[S,I,D]^\top$。
 
-\textbf{（4）场内候选路径。}课程基线用 KiT 的条件扩散/流模型生成路径；本系统跑在 2 vCPU、1\,GB 云主机上，无 GPU 亦无 \texttt{torch}，故以近 60 日对数收益 bootstrap 重采样生成 $N=200$ 条、$L=20$ 日候选路径，统计 $\mu_{\text{ret}},\sigma_{\text{vol}},P_{\text{up}},q_{05},q_{95}$，五个量的口径与 KiT \texttt{eval/cal\_metrics.py} 完全一致，差异仅在“路径从哪来”，该替换在报告与仓库中显式声明。
+\textbf{（4）场内候选路径。}课程基线是 KiT 的条件扩散/流模型。本机（RTX 3070 Ti，8\,GB）已用官方开源权重 \texttt{step\_market\_284M\_train260410}（284\,M、BF16）真跑：250 根日线作历史窗、生成未来 20 日 $K=128$ 条路径、Euler 32 步，五个量写成按 (代码, 锚点日) 索引的缓存；线上 2\,vCPU、1\,GB 云主机只读缓存、不装 \texttt{torch}。茅台不在该 checkpoint 的 3914 只 A 股 instrument 词表内，无法对它做条件生成，故五量改由近 60 日对数收益 bootstrap 重采样（$N=200$）给出。两条路的 $\mu_{\text{ret}},\sigma_{\text{vol}},P_{\text{up}},q_{05},q_{95}$ 口径与 KiT \texttt{eval/cal\_metrics.py} 完全一致，界面以角标标明当前标的走的是哪条路。
 
 \textbf{（5）双路径融合与四象限。}把盘面与文本各压成一个 $Z$，再做波动门控：
 \[
@@ -71,16 +71,16 @@ P_{\text{fusion}}=\sigma\big(g(Z_{\text{in}}+Z_{\text{ext}})\big),
 \]
 $a_1=1.2,a_2=1.0,\beta=3.0$，$Z$ 截断 $\pm2.5$：$\tanh$ 与截断共同防止强趋势把 sigmoid 顶到 0.9999；$g$ 在波动放大时压低场外权重。按 $\mathrm{sgn}(Z_{\text{in}})$ 与 $\mathrm{sgn}(S_{\text{ext}})$ 划四象限：I 同向偏多（看 $q_{75}\sim q_{95}$）、II 新闻多盘面弱（看是否失守 $q_{25}$）、III 盘面企稳舆情偏空、IV 同向偏空（看 $q_{05}$）。
 
-\textbf{（6）事件—异动与辩论。}事件日计算跳空/实体/量能三项 $z$（前 20 日均值方差），$|z|>2$ 判为异常；连线需满足时差 $\le3$ 日、$I\ge0.6$、同标签历史命中率 $\ge0.6$。多空共享同一事实库、各 3 条论据只能引用自己的分位与事件，风控裁判给出权重与观察条件。
+\textbf{（6）事件—异动与辩论。}事件日算跳空/实体/量能三项 $z$（前 20 日均值方差），$|z|>2$ 判为异常；连线需时差 $\le3$ 日、$I\ge0.6$、同标签历史命中率 $\ge0.6$。多空共享事实库、各引自己的分位与事件，风控裁判给权重与观察条件。
 
 \section*{\centering 三、实验}
 \textbf{设置。}贵州茅台（600519），锚点 2026-12-22 15:00；资讯 230 条→去重 224→锚点前 52→量化 8 条（窗口内 6 条）。盘面收 1530.00 元，MA20 1483.67、MA60 1387.41，RSI14 64.86，MACD 柱 $-2.71$，量比 1.01。
 
-\textbf{结果。}200 条路径：$\mu_{\text{ret}}=0.073$、$\sigma_{\text{vol}}=0.0134$、$P_{\text{up}}=0.875$、$q_{05}=-0.032$、$q_{95}=0.191$，$t=5.44$，波动比 0.81。文本侧 $S_{\text{ext}}=0.08$、$I_{\text{ext}}=0.342$、$D_{\text{ext}}=0.559$（分歧较大）。融合得 $Z_{\text{in}}=1.95$、$Z_{\text{ext}}=0.053$、$g=1.00$、$P_{\text{fusion}}=0.881$，落在\textbf{象限 I}：盘面与新闻同向偏多，但文本仅占 $Z$ 的 2.6\%，判断主要由路径统计驱动，与“12-18 分红落地 $+2.02\%$、次日回吐 $-1.02\%$”的利好兑现特征一致。
+\textbf{结果。}200 条路径：$\mu_{\text{ret}}=0.073$、$\sigma_{\text{vol}}=0.0134$、$P_{\text{up}}=0.875$、$q_{05}=-0.032$、$q_{95}=0.191$，$t=5.44$，波动比 0.81。文本侧 $S_{\text{ext}}=0.08$、$I_{\text{ext}}=0.342$、$D_{\text{ext}}=0.559$（分歧较大）。融合得 $Z_{\text{in}}=1.95$、$Z_{\text{ext}}=0.053$、$g=1.00$、$P_{\text{fusion}}=0.881$，落在\textbf{象限 I}：同向偏多，但文本仅占 $Z$ 的 2.6\%，判断由路径统计驱动，与“12-18 分红落地、次日回吐”的利好兑现特征一致。
 
 \begin{table}[H]
 \centering
-\caption{滚动时间切分的对照实验（逐日重训 Ridge，$\lambda=1$，训练段标准化；样本 263 日）}
+\caption{滚动切分对照实验（逐日重训 Ridge，$\lambda=1$，训练段标准化；263 日）}
 \label{tab:bt}
 \footnotesize
 \begin{tabular}{@{}lcccc@{}}
@@ -96,15 +96,17 @@ $a_1=1.2,a_2=1.0,\beta=3.0$，$Z$ 截断 $\pm2.5$：$\tanh$ 与截断共同防�
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.56\textwidth]{fig/align.png}
-\caption{场内外时间对齐与 20 日候选路径：左轴收盘价（浅蓝细线为 16 条抽样路径，绿点=锚点 1530.00），右轴日频情感分，橙点为事件日；$P_{\text{fusion}}=88.1\%$，\url{http://123.56.133.42:8080/?code=600519&tab=judge}}
+\includegraphics[width=0.37\textwidth]{fig/align.png}
+\caption{场内外对齐与 20 日候选路径：左轴收盘（细线=16 条抽样路径，绿点=锚点 1530.00），右轴日频情感分，橙点=事件日；$P_{\text{fusion}}=88.1\%$}
 \label{fig:align}
 \end{figure}
 
 \vspace{-4pt}
-\textbf{观察。}(i) 1 日窗口三路 AUC 均在 0.50 附近，日频方向接近噪声；(ii) 10 日窗口融合 0.604 高于单路 0.596/0.535，方向与讲义一致但增益有限，主因新闻覆盖率过低（5/323 个交易日）；窗口内仅 6 条且 $D_{\text{ext}}=0.559$，$Z_{\text{ext}}$ 被 $1/(1+D)$ 压到 0.05，属证据不足时保守而非失效。
+\textbf{KiT 真跑校验。}取词表内的山西汾酒（600809）13 个锚点（2025-11$\sim$2026-11，间隔 20 交易日）同窗比较：中位数 MAE 0.063（bootstrap 0.078）、方向命中 69.2\%（61.5\%）、90\% 区间覆盖 84.6\%（76.9\%）——真条件生成三项全胜，线上 \url{?code=600809&tab=judge} 即由 KiT 缓存驱动（$P_{\text{fusion}}=0.688$）。
+
+\textbf{观察。}(i) 1 日窗口三路 AUC 均在 0.50 附近，日频方向接近噪声；(ii) 10 日窗口融合 0.604 高于单路 0.596/0.535，与讲义一致但增益有限：新闻覆盖仅 5/323 天，窗口内 6 条且 $D_{\text{ext}}=0.559$ 把 $Z_{\text{ext}}$ 压到 0.05，属证据不足时保守而非失效。
 \section*{\centering 四、结论}
-“文本→控制信号→路径统计→融合概率→四象限→自动研判”已串成可复跑链路：任一个股代码即可产出五项路径统计、窗口特征、$P_{\text{fusion}}$、四象限、事件 $\sigma$ 异常表、多空辩论与四段正文，重跑靠缓存把大模型调用压到 2 次。\textbf{局限}：资讯源只给最近数百条，回测新闻覆盖仅 1.5\%，融合增益被低估；KiT 未真跑（无 GPU/torch），路径用 bootstrap 替代，口径一致但丢失条件生成能力，路线 B 未实现；单票 263 日，AUC 差异显著性不足，需扩到面板。
+“文本→控制信号→路径统计→融合概率→四象限→自动研判”已串成可复跑链路：任一代码即产出五量、$u_{\text{win}}$、$P_{\text{fusion}}$、四象限、事件表、多空辩论与四段正文，缓存把大模型调用压到 2 次。\textbf{局限}：资讯源只给最近数百条，回测新闻覆盖仅 1.5\%，融合增益被低估；KiT 已真跑且优于替身，但词表仅 3914 只 A 股，茅台等词表外标的仍走 bootstrap，条件生成未覆盖主案例；单票 263 日，AUC 差异显著性不足，需扩到面板。
 
 \vspace{1pt}{\footnotesize\noindent 代码仓库：\url{https://github.com/KoChangTxT/A-Web}\hfill 在线访问：\url{http://123.56.133.42:8080/?code=600519&tab=judge}\par}
 
