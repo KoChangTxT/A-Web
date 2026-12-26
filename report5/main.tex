@@ -1,0 +1,166 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper, left=2.0cm, right=2.0cm, top=2.5cm, bottom=2.5cm]{geometry}
+
+\usepackage{ctex} % 支持中文的LaTeX宏包（需使用 XeLaTeX 编译）
+\usepackage{amsmath,amsfonts,graphicx,amssymb,bm,amsthm,mathrsfs,mathtools} % 数学公式和符号
+\usepackage{subcaption} % 替代已过时的 subfigure 宏包
+\usepackage{algorithm,algorithmicx} % 算法和伪代码
+\usepackage[noend]{algpseudocode}
+\usepackage{fancyhdr} % 自定义页眉页脚
+\usepackage[framemethod=TikZ]{mdframed} % 带边框的框架
+\usepackage{fontspec} % 字体设置
+\usepackage{adjustbox} % 调整盒子大小
+\usepackage{fontsize} % 设置字体大小
+\usepackage{tikz,xcolor} % 绘图与颜色
+\usepackage{multicol} % 多栏排版
+\usepackage{multirow,bigstrut,rotating} % 表格增强
+\usepackage{pdfpages} % 插入PDF
+\usepackage{listings} % 插入源代码
+\usepackage{wrapfig} % 文字绕排图片
+\usepackage{booktabs} % 三线表
+\usepackage{circuitikz} % 电路图
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{
+  frame=tb,
+  aboveskip=3mm,
+  belowskip=3mm,
+  showstringspaces=false,
+  columns=flexible,
+  framerule=1pt,
+  rulecolor=\color{gray!35},
+  backgroundcolor=\color{gray!5},
+  basicstyle={\small\ttfamily},
+  numbers=none,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve},
+  breaklines=true,
+  breakatwhitespace=true,
+  tabsize=3,
+}
+
+% 轻松引用，可以用 \cref{} 直接引用，自动加前缀
+\usepackage[unicode,hidelinks]{hyperref}
+\usepackage[capitalize]{cleveref}
+\Crefname{section}{Section}{Sections}
+\Crefname{table}{Table}{Tables}
+\crefname{table}{Table.}{Tabs.}
+
+% 如需使用自定义 .ttf 字体，请先将字体文件上传至项目目录，再取消下方注释
+% \setmainfont{Palatino Linotype.ttf}
+% \setCJKmainfont{SimHei.ttf}
+\punctstyle{kaiming}
+
+\renewcommand{\emph}[1]{{\kaishu #1}}
+
+% 改这里可以修改实验报告表头的信息
+\newcommand{\experiName}{基于多模态信号的个股交易策略与历史回测}
+\newcommand{\supervisor}{李润楠}
+\newcommand{\name}{张柯}
+\newcommand{\studentNum}{2026111784}
+\newcommand{\class}{x}
+\newcommand{\dateYear}{2026}
+\newcommand{\dateMonth}{12}
+\newcommand{\dateDay}{26}
+\newcommand{\others}{$\square$}
+%% 如果是调课、补课，改为: $\square$\hspace{-1em}$\surd$
+%% 否则，请用: $\square$
+%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+% 若需在页眉部分加入内容，可以在这里输入
+% \pagestyle{fancy}
+% \lhead{\kaishu 测试}
+% \chead{}
+% \rhead{}
+
+\begin{center}
+    {\LARGE \bfseries 《\,多\,模\,态\,机\,器\,学\,习\,》\,实\,践\,报\,告}
+\end{center}
+
+\begin{center}
+    \emph{实践名称}\underline{\makebox[24em][c]{\experiName}}
+    \emph{指导教师}\underline{\makebox[7em][c]{\supervisor}}\\[6pt]
+    \emph{姓名}\underline{\makebox[5em][c]{\name}}
+    \emph{学号}\underline{\makebox[9em][c]{\studentNum}}
+    \emph{实践日期}\underline{\makebox[3em][c]{\dateYear}}\emph{年}%
+    \underline{\makebox[2em][c]{\dateMonth}}\emph{月}%
+    \underline{\makebox[2em][c]{\dateDay}}\emph{日}
+    \emph{成绩评定}\underline{\hspace{4em}}\\[4pt]
+    \rule{\textwidth}{0.2em}
+\end{center}
+
+\begin{center}
+    {\Large \bfseries 第五阶段\qquad 山西汾酒交易策略与项目复盘}
+\end{center}
+
+\section{引言}
+
+前四阶段完成了行情采集、新闻去重、技术指标展示和场内外信息融合。本阶段以山西汾酒（600809）为例，考察两个问题。将每日研判转为下一交易日执行的买卖指令，扣除交易费用后能否跑赢同期买入持有？加入 KiT 预测和新闻情绪后，哪些交易发生了变化？
+
+\section{方法}
+
+\textbf{数据与系统。}前期通过 FastAPI 采集行情与资讯，用 KiT 生成价格路径，用 DeepSeek 提取新闻特征。本次使用项目保存的 520 条新浪前复权日线，时间为 2024 年 11 月 4 日至 2026 年 12 月 22 日。前 42 条作为回测前历史，后 478 条用于模拟交易。浏览器按交易日顺序更新持仓，绘制收益曲线，并记录每笔交易的信号日、成交日和费用。
+
+\textbf{信号构造。}令 $M_k$ 为截至当日收盘的 $k$ 日均价。按模型权重标签 train260410 排除 2026 年 4 月 10 日及以前的预测，保留此后 8 次历史预测和期末快照。用最近一次 KiT 预测中上涨路径的占比 $p_t$ 表示方向，自预测日算起最多沿用 20 个交易日，缺失时取 $0.5$。
+
+阶段四事件表共保留 7 条新闻。对最近 5 个交易日内的新闻，以归属交易日计算距今的交易日数 $a_i$，用半衰期 $h_i$ 对极性 $s_i$ 和影响强度 $I_i$ 的乘积加权，得到情绪特征
+\[
+  E_t=\frac{\sum_i 2^{-a_i/h_i}s_i I_i}{\sum_i 2^{-a_i/h_i}}.
+\]
+无新闻时令 $E_t=0$。将趋势、路径和文本合成为交易分数，并把结果限制在 $[0,100]$ 内：
+\[
+  F_t=50+30\tanh\!\left[30\left(M_5/M_{20}-1\right)\right]+30(p_t-0.5)+20E_t .
+\]
+\textbf{交易规则。}空仓且 $F_t\geq 60$ 时买入，持仓且 $F_t\leq 40$ 时卖出。若收盘价相对买入价下跌至少 8\% 或上涨至少 20\%，优先触发止损或止盈。其他情况均观望，已有仓位继续持有。分数只用于触发规则，不能解释为上涨概率。
+
+\textbf{成交与评价。}初始资金为 10 万元。收盘生成信号，下一交易日开盘执行，期末未执行的信号不计成交。默认以全部可用资金按 100 股整手买入，卖出时清仓，买卖各扣成交额的 0.1\%。基准在首日开盘按相同费率和整手约束买入并持有。日末资产 $V_t$ 为现金加持仓市值。累计收益为 $V_T/V_0-1$，最大回撤为 $\max_t(1-V_t/\max_{0\leq j\leq t}V_j)$，胜率为扣费后盈利的平仓笔数占全部平仓笔数的比例。
+
+\medskip
+{\footnotesize\noindent 代码仓库：\url{https://github.com/KoChangTxT/A-Web}\hfill 在线访问：\url{http://123.56.133.42:8080/?tab=strategy}\par}
+\newpage
+
+\section{实验}
+
+2025 年 1 月 2 日至 2026 年 12 月 22 日，融合策略共成交 19 次，期末持有 700 股，按末日收盘价 151.80 元计值。期末总资产为 116,474.68 元，买入持有为 91,585.77 元。两者累计收益相差 24.89 个百分点。图~\ref{fig:curve} 展示了期间的资产波动，表~\ref{tab:compare} 对比了信号和仓位变化的影响。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\linewidth]{curve.png}
+  \caption{扣费后累计收益率。三角形标记成交日，纵坐标为当日收盘时的累计收益率。}
+  \label{fig:curve}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{同区间策略对照。除半仓组外，仓位上限均为 100\%。}
+  \label{tab:compare}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+  \toprule
+  策略 & 累计收益 & 最大回撤 & 盈利/平仓 & 胜率 & 费用（元）\\
+  \midrule
+  买入持有 & $-8.41$\% & 46.33\% & --- & --- & 84.23\\
+  仅均线 & 10.64\% & 32.21\% & 4/10 & 40.00\% & 2,038.82\\
+  均线 + KiT & 16.47\% & 27.08\% & 5/9 & 55.56\% & 1,882.32\\
+  均线 + KiT + 新闻 & 16.47\% & 27.08\% & 5/9 & 55.56\% & 1,882.32\\
+  融合策略（半仓） & 7.51\% & 13.62\% & 5/9 & 55.56\% & 843.38\\
+  \bottomrule
+  \end{tabular*}
+\end{table}
+
+\textbf{信号对照。}KiT 预测覆盖 161 个交易日，加入该信号后累计收益提高 5.83 个百分点。只有 9 个交易日的新闻窗口非空。加入新闻改变了评分，但没有改变成交日期或股数。例如，期末新闻贡献约 0.23 分，融合评分为 69.74。账户已有持仓且未触发退出条件，当日信号为观望。
+
+\textbf{逐笔复盘。}2026 年 11 月 2 日收盘评分为 67.70，空仓触发买入。次日开盘以 130.95 元买入 700 股。12 月 7 日收盘浮盈 22.05\%，次日以 158.24 元卖出，扣费后盈利 18,900.57 元。仅这一笔盈利就超过全期净利润。相反，2 月 24 日收盘浮亏已达 9.14\%，次日止损平仓亏损 9,598.23 元。按收盘价触发的止损无法把损失严格限制在 8\% 以内。
+
+\section{结论}
+
+\textbf{策略反思。}融合策略跑赢了同期持有，但最大回撤达 27.08\%。仓位上限减半后，回撤降至 13.62\%，收益也降至 7.51\%。单股仅平仓 9 笔，新闻覆盖有限，模拟未计滑点、停牌和涨跌停成交限制。后续应固定参数，补充历史新闻，再用其他股票和未参与设计的时段验证。
+
+\textbf{Vibe Coding 经验。}开发中先明确“当日收盘决策、次日开盘成交”，再用代码助手实现并测试。选取 6 个日期截断后续输入，截点前的交易与资产均保持一致。逐笔复算现金后，又发现浏览器与命令行导出的浮点尾数不同。保留计算精度、统一导出精度后，两份逐日账本逐字节一致。
+\end{document}

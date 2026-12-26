@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "replay": "node scripts/stats.mjs && node scripts/offline.mjs",
+    "test": "node --test scripts/test5.mjs"
   },
   "dependencies": {
     "echarts": "^5.5.1",

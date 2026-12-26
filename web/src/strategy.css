@@ -1,0 +1,62 @@
+.s5{--fg:#edf5fc;--gray:#a0b2c6;--bd:#243243;--mint:#48d8c1;font-size:13px;color:var(--fg);font-variant-numeric:tabular-nums;font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+.s5.solo{max-width:1460px;padding:26px 34px;margin:auto}
+.s5 header,.s5top,.s5slider,.s5decision,.s5legend,.s5switch{display:flex;align-items:center;gap:14px}
+.s5 header{padding:2px 0 20px;flex-wrap:wrap}
+.s5 h1,.s5 h2,.s5 p{margin:0}
+.s5 h1{font-size:25px;letter-spacing:1px}
+.s5 h1 span{font-size:17px;font-weight:500;color:var(--gray)}
+.s5 h2{font-size:16px;white-space:nowrap}
+.s5kicker{color:var(--mint);font-size:12px;margin-bottom:7px;letter-spacing:1px}
+.s5meta{margin-left:auto;text-align:right;line-height:1.9;color:var(--gray)}
+.s5 form,.s5 section,.s5metrics{border:1px solid var(--bd);border-radius:12px;background:#131c29;min-width:0}
+.s5 form{display:flex;flex-wrap:wrap;align-items:end;padding:14px 16px;gap:9px}
+.s5 button,.s5 input,.s5 select{color-scheme:dark;background:#0c1522;height:34px;min-width:0;padding:0 9px;margin:0;border:1px solid #32445a;border-radius:6px;font:inherit;color:var(--fg);outline-offset:2px}
+.s5 form label{display:grid;gap:7px;font-size:12px;color:var(--gray);flex:1 0 74px}
+.s5 form label:nth-child(-n+3){flex-basis:128px}
+.s5 form label:first-child{flex-basis:144px}
+.s5 input,.s5 select{width:100%;font-size:13px}
+.s5 input[type=date]{padding:0 5px}
+.s5 button{cursor:pointer;white-space:nowrap}
+.s5 button:hover{border-color:var(--mint)}
+.s5 button:disabled{cursor:default;opacity:.45}
+.s5 .s5run{background:var(--mint);color:#06201e;font-weight:700;padding:0 14px}
+.s5metrics{display:grid;grid-template-columns:repeat(6,1fr);padding:17px 0;margin:14px 0}
+.s5metrics>div{padding:0 17px;border-right:1px solid var(--bd)}
+.s5metrics>div:last-child{border:none}
+.s5 small,.s5top>span,.s5 dt,.s5hint,.s5 footer{font-size:12px;color:var(--gray)}
+.s5 strong{display:block;font-size:clamp(20px,2vw,29px);margin:3px 0;font-weight:600}
+.s5grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px}
+.s5 section{padding:17px 20px}
+.s5top,.s5decision{justify-content:space-between}
+.s5legend{flex-wrap:wrap;font-size:12px;color:var(--gray)}
+.s5legend span:first-child,.s5side b{color:var(--mint)}
+.s5legend span:nth-child(3){color:#ff9376}
+.s5legend span:nth-child(4){color:#60a6ff}
+.s5curve{height:279px;margin:10px 0 6px}
+.s5slider{gap:9px}
+.s5slider button{height:26px;line-height:1;padding:0 10px}
+.s5slider input{height:16px;accent-color:var(--mint);cursor:pointer;padding:0}
+.s5decision{margin:14px 0 0}
+.s5side b{font-size:19px;font-weight:500}
+.s5reason{color:#d4e0ec;line-height:1.6;min-height:24px}
+.s5 dl{display:grid;grid-template-columns:1fr auto;gap:14px 0;border-block:1px solid var(--bd);margin:16px 0;padding:15px 0}
+.s5 dd{margin:0;text-align:right}
+.s5hint{line-height:1.8}
+.s5bottom{margin:14px 0 0}
+.s5switch{gap:23px}
+.s5switch button,.s5 td button{border:0;background:none;padding:0;height:auto;color:var(--gray)}
+.s5switch button{font-size:15px;font-weight:600;padding:4px 0 8px;border-radius:0;border-bottom:2px solid transparent}
+.s5switch .active{color:var(--mint);border-color:var(--mint)}
+.s5scroll{overflow:auto;margin-top:12px}
+.s5 table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:13px}
+.s5 td,.s5 th{padding:10px 13px;border-bottom:1px solid var(--bd);text-align:right}
+.s5 th{background:#192636;color:var(--gray);font-size:12px;font-weight:500}
+.s5 tr>*:first-child,.s5 tr>*:last-child{text-align:left}
+.s5 td button{color:#88c9ff}
+.s5 tr:has(button){cursor:pointer}
+.s5 tbody tr:hover{background:#172a3b}
+.s5scroll .s5hint,.s5 p{padding:11px 0 0;line-height:1.7}
+.s5>p{color:#ffb37a}
+.s5 footer{text-align:center;margin-top:18px;line-height:1.7}
+@media(max-width:1100px){.s5metrics{grid-template-columns:repeat(3,1fr);row-gap:15px}.s5 .s5top{flex-wrap:wrap}.s5grid{grid-template-columns:minmax(0,1fr) 280px}.s5legend{gap:8px}}
+@media(max-width:790px){.s5.solo{padding:16px 10px}.s5grid{grid-template-columns:1fr}.s5metrics{grid-template-columns:1fr 1fr}.s5metrics>div{padding:0 9px}.s5meta{margin:0;text-align:left}.s5 section{padding:13px}.s5switch{gap:12px}.s5 h1{font-size:21px}.s5 form label{flex:1 1 26%}.s5curve{height:220px}.s5 td,.s5 th{padding:9px}.s5slider{gap:5px}}

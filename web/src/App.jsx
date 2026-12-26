@@ -1,3 +1,4 @@
+import Strategy from './Strategy.jsx'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { echarts, klineOption, compareOption, minuteOption, moneyflowOption, judgeOption } from './charts.js'
 
@@ -14,12 +15,13 @@ async function api (path) {
 export default function App () {
   const qs = new URLSearchParams(window.location.search)
   const initCode = /^\d{6}$/.test(qs.get('code') || '') ? qs.get('code') : '600809'
-  const initTab = ['kline', 'minute', 'compare', 'money', 'news', 'judge'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
+  const initTab = ['kline', 'minute', 'compare', 'money', 'news', 'judge', 'strategy'].includes(qs.get('tab')) ? qs.get('tab') : 'kline'
 
   const [input, setInput] = useState(initCode)
   const [code, setCode] = useState(initCode)
   const [days, setDays] = useState(250)
   const [tab, setTab] = useState(initTab)
+  const replay = tab === 'strategy'
   const [opt, setOpt] = useState({ ma: true, boll: false, rsi: false })
   const [data, setData] = useState(null)
   const [cmp, setCmp] = useState(null)
@@ -54,6 +56,7 @@ export default function App () {
     let alive = true
     setLoading(true)
     setErr('')
+    if (replay) { setLoading(false); return }
     const q = `/api/kline?code=${code}&days=${days}`
     api(q)
       .then((d) => { if (alive) setData(d) })
@@ -63,7 +66,7 @@ export default function App () {
       .then((d) => { if (alive) setQuote(d) })
       .catch(() => { if (alive) setQuote(null) })
     return () => { alive = false }
-  }, [code, days])
+  }, [code, days, replay])
 
   useEffect(() => {
     if (tab !== 'minute') return
@@ -139,6 +142,7 @@ export default function App () {
 
   useEffect(() => {
     if (!chart.current) return
+    if (tab !== 'strategy' && tab !== 'news') chart.current.resize()
     if (tab === 'kline' && data) chart.current.setOption(klineOption(data, opt), true)
     if (tab === 'compare' && cmp) chart.current.setOption(compareOption(cmp), true)
     if (tab === 'minute' && min) chart.current.setOption(minuteOption(min), true)
@@ -179,10 +183,10 @@ export default function App () {
           <div className='mark'>A</div>
           <div>
             <h1>A 股行情分析</h1>
-            <span>K 线 · 资讯 · 场内外融合研判</span>
+            <span>K 线 · 资讯 · 场内外融合研判 · 策略回测</span>
           </div>
         </div>
-        <div className='searchbox'>
+        {tab !== 'strategy' && <div className='searchbox'>
           <input
             type='text'
             value={input}
@@ -200,12 +204,12 @@ export default function App () {
               ))}
             </div>
           )}
-        </div>
+        </div>}
       </div>
 
       {err && <div className='errors'>{err}</div>}
 
-      <div className='band'>
+      {tab !== 'strategy' && <div className='band'>
         <div className='q-item'>
           <div className='q-label'>标的</div>
           <div className='q-name'>{meta ? meta.name : (quote ? quote.name : '-')}</div>
@@ -228,15 +232,22 @@ export default function App () {
           <div className='q-value'>RSI {fmt(tail(ind && ind.rsi14), 1)}</div>
           <div className='q-sub'>MACD {fmt(tail(ind && ind.macd))} · MA20 {fmt(tail(ind && ind.ma20))}</div>
         </div>
-      </div>
+      </div>}
 
       <div className='toolbar'>
         <div className='tabs'>
-          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比'], ['money', '资金'], ['news', '资讯'], ['judge', '研判']].map(([k, label]) => (
-            <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{label}</button>
+          {[['kline', '日K'], ['minute', '分时'], ['compare', '大盘对比'], ['money', '资金'], ['news', '资讯'], ['judge', '研判'], ['strategy', '策略回测']].map(([k, label]) => (
+            <button key={k} className={'tab' + (tab === k ? ' on' : '')} onClick={() => {
+              setTab(k)
+              const url = new URL(window.location.href)
+              url.searchParams.set('tab', k)
+              if (k === 'strategy') url.searchParams.delete('code')
+              else url.searchParams.set('code', code)
+              window.history.replaceState(null, '', url)
+            }}>{label}</button>
           ))}
         </div>
-        <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+        {tab !== 'strategy' && <><select value={days} onChange={(e) => setDays(Number(e.target.value))}>
           <option value={120}>近 120 日</option>
           <option value={250}>近 250 日</option>
           <option value={500}>近 500 日</option>
@@ -244,10 +255,11 @@ export default function App () {
         </select>
         <button className={'toggle' + (opt.ma ? ' on' : '')} onClick={() => setOpt({ ...opt, ma: !opt.ma })}>MA</button>
         <button className={'toggle' + (opt.boll ? ' on' : '')} onClick={() => setOpt({ ...opt, boll: !opt.boll })}>BOLL</button>
-        <button className={'toggle' + (opt.rsi ? ' on' : '')} onClick={() => setOpt({ ...opt, rsi: !opt.rsi })}>RSI</button>
+        <button className={'toggle' + (opt.rsi ? ' on' : '')} onClick={() => setOpt({ ...opt, rsi: !opt.rsi })}>RSI</button></>}
       </div>
 
-      <div className={'chart-wrap' + (tab === 'compare' || tab === 'judge' ? ' compact' : '')} style={tab === 'news' ? { display: 'none' } : undefined}>
+      {tab === 'strategy' && <Strategy />}
+      <div className={'chart-wrap' + (tab === 'compare' || tab === 'judge' ? ' compact' : '')} style={tab === 'news' || tab === 'strategy' ? { display: 'none' } : undefined}>
         <div ref={holder} style={{ width: '100%', height: '100%' }} />
         {loading && <div className='spin'>数据加载中…</div>}
       </div>
@@ -462,7 +474,7 @@ export default function App () {
         <div className='sig-list'><span className='chip'>暂无资讯，稍后重试</span></div>
       )}
 
-      <div className='foot'>
+      <div className='foot' style={replay ? {display:'none'} : undefined}>
         <span>数据源 <b>{meta ? meta.source : '—'}</b>（新浪 / 东财双源）</span>
         <span className='sep'>|</span>
         <span>前复权 <b>qfq</b></span>
